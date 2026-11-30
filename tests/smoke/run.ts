@@ -27,8 +27,9 @@ async function main(): Promise<void> {
   check(home.headers.get('x-frame-options') === 'DENY', 'X-Frame-Options: DENY');
 
   const expected: Record<string, string[]> = {
-    ceo: ['CPX-APM-2025-01', 'CPX-APM-2026-01', 'CPX-APM-2026-02', 'CPX-SAI-2026-01', 'CPX-SAI-2026-02', 'CPX-SAI-2026-03'],
-    dir_ig: ['CPX-APM-2025-01', 'CPX-APM-2026-01', 'CPX-SAI-2026-01', 'CPX-SAI-2026-02', 'CPX-SAI-2026-03'],
+    // CPX-SMC-2024-01: the closed CAPEX of the fictitious company (D-1 to D-8, 30 Nov 2026).
+    ceo: ['CPX-APM-2025-01', 'CPX-APM-2026-01', 'CPX-APM-2026-02', 'CPX-SAI-2026-01', 'CPX-SAI-2026-02', 'CPX-SAI-2026-03', 'CPX-SMC-2024-01'],
+    dir_ig: ['CPX-APM-2025-01', 'CPX-APM-2026-01', 'CPX-SAI-2026-01', 'CPX-SAI-2026-02', 'CPX-SAI-2026-03', 'CPX-SMC-2024-01'],
     sponsor: ['CPX-APM-2025-01', 'CPX-APM-2026-01', 'CPX-APM-2026-02'],
     zone_director: ['CPX-APM-2025-01', 'CPX-APM-2026-01'],
     engineering_pmo: ['CPX-SAI-2026-01'],
@@ -126,8 +127,9 @@ async function main(): Promise<void> {
   check(wbs.status === 200 && wbs.body.includes('Gantt du CAPEX') && wbs.body.includes('Terrassements') && wbs.body.includes('Projet Keystone'), 'WBS & Gantt of a CAPEX with an group engineering summary bar');
   check((await get('/portfolio', 'dir_ig')).body.includes('Planning des CAPEX'), 'group portfolio: one summary bar per CAPEX');
   const kpi = await get('/kpi', 'dir_ig');
-  check(kpi.status === 200 && kpi.body.includes('Objectifs DIG-PRODI') && kpi.body.includes('Délai de validation du G1') && kpi.body.includes('Saisir la référence'), 'DIG-PRODI objectives: indicators and the reference form of the group industrial director');
-  check((await get('/kpi', 'ceo')).body.includes('Saisir la référence') === false, 'only the group industrial director enters the references');
+  // The demo data set holds the fictitious survey of the existing process (D-8): the form edits the reference.
+  check(kpi.status === 200 && kpi.body.includes('Objectifs DIG-PRODI') && kpi.body.includes('Délai de validation du G1') && kpi.body.includes('Modifier la référence'), 'DIG-PRODI objectives: indicators and the reference form of the group industrial director');
+  check((await get('/kpi', 'ceo')).body.includes('Modifier la référence') === false, 'only the group industrial director enters the references');
   const draft = await get('/capex/CPX-APM-2026-02', 'sponsor');
   check(draft.status === 200 && draft.body.includes('Reprendre un CAPEX en cours'), 'a draft can be taken over in progress by its sponsor (N-20)');
   const closing = await get('/capex/CPX-APM-2025-01', 'controller');

@@ -157,3 +157,13 @@ Restent sous l’ancien nom, par règle : les migrations déjà appliquées (`00
 le commentaire de `pub_besoins_machines` dans `0009_share_needs`, désormais propriété de Matrix depuis M-18) et les lignes
 déjà écrites des journaux en ajout seul (`audit_entries`, `signatures`), des versions de dossier figées et de la file des
 webhooks envoyés.
+
+## M-20 · Sites des filiales fictives dans le référentiel de démonstration (brouillon, 30 nov. 2026)
+
+**Brouillon : rien n’est envoyé à Matrix sans le « validé » du responsable produit.** La bêta d’Arche ne tient que des données
+fictives (D-1 à D-8, `DECISIONS.md` §6). Ses sites portent désormais un code au format de Matrix (`arche.sites.matrix_code`,
+`^[a-z][a-z0-9_]{1,31}$`) : `smc` existe déjà dans le référentiel de démonstration de Matrix (filiale SMC) ; `kenitra` (filiale
+APM, MA), `thies` et `kaolack` (filiale SAI, SN) n’y sont pas. Demande : ajouter ces trois sites et les filiales APM et SAI
+(pays, zone, devise) au référentiel **de démonstration** de Matrix, pour que le futur miroir de `matrix.pub_sites` (D21)
+retrouve les sites d’Arche par leur code. Sans cela, ces trois sites restent tenus par l’administrateur d’Arche.
+

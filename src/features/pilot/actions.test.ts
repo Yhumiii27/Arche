@@ -63,14 +63,14 @@ describe('the rules of the indicators', () => {
 });
 
 describe('the indicators of the pilot', () => {
-  it('are measured on the demonstration gates, without reference yet', async () => {
+  it('are measured on the demonstration gates, against the fictitious survey of the existing process (D-8)', async () => {
     as('dir_ig');
     const { kpis, sessions } = await pilotIndicators(await getViewer());
     expect(sessions.length).toBeGreaterThan(0);
     expect(sessions.every((x) => x.delayDays >= 0 && x.signed)).toBe(true);
     const g1 = kpis.find((k) => k.key === 'delay:G1')!;
     expect(g1.measured.value).toBeGreaterThan(0);
-    expect(g1.state).toBe('no_reference');
+    expect(g1).toMatchObject({ reference: 24, target: 14.4, state: 'met' });
     expect(kpis.find((k) => k.key === 'traced')).toMatchObject({ measured: { value: 100 }, target: 100, state: 'met' });
     expect(kpis.find((k) => k.key === 'documents')!.measured.count).toBeGreaterThan(0);
   });

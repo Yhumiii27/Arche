@@ -11,7 +11,8 @@
 **Pour répondre : questionnaire « Décisions Arche »**, https://claude.ai/artifact/B2xm3cfZvTvXfRE6TinNNe (toutes les questions
 ci-dessous et les données à fournir ; réponses enregistrées dans la page et relues par Claude).
 
-Toutes les questions sont tranchées (voir ci-dessous) : **N-26 à N-38** confirmées le 2 nov. 2026. Restent les données à fournir D-1 à D-8.
+Toutes les questions sont tranchées (voir ci-dessous) : **N-26 à N-38** confirmées le 2 nov. 2026. Les données à fournir D-1 à D-8
+sont remplacées, pour la bêta, par les **données d’une entreprise fictive** (responsable produit, 30 nov. 2026 ; §6).
 Données de référence attendues : la liste des filiales, de leurs zones et de leurs CA (C-5), la matrice de délégation
 (C-4), la table des jalons HS (C-3), la liste type du pack (C-9).
 
@@ -25,9 +26,9 @@ sans autre réponse ni note : A-1 à A-4, C-1 à C-13, AC-2 à AC-5, N-1 à N-16
 N-25, et les ajouts hors CDC X-1 à X-7 (§5, tous retenus). Elles sont marquées « **confirmé** » ci-dessous.
 **2 nov. 2026** : le responsable produit a **confirmé la réponse par défaut de N-26 à N-38** (questions ajoutées par les
 livraisons 2 à 4, déjà appliquées), marquées « **confirmé (2 nov. 2026)** » ci-dessous.
-**Restent ouvertes** : les données à
-fournir D-1 à D-8 (liste des filiales et de leurs sites, membres du COPIL GPI, premiers comptes, matrice de délégation, liste
-type du pack, définitions RSPDI / ASPD, relevé de l’existant).
+**30 nov. 2026** : les données à fournir D-1 à D-8 (liste des filiales et de leurs sites, membres du COPIL GPI, premiers
+comptes, matrice de délégation, liste type du pack, définitions RSPDI / ASPD, relevé de l’existant) ne sont plus attendues
+pour la bêta : « La beta ne doit avoir que des données fictives. Crée donc des données pour une entreprise fictive. » (§6).
 
 ## 1. Décisions d’architecture (confirmées le 22 oct. 2026)
 
@@ -182,4 +183,30 @@ données. Choix par défaut, modifiables par le responsable produit :
 | Point | Ajout | Choix du responsable produit | ★ |
 |---|---|---|---|
 | AR-026 | Documents d’un CAPEX dans Codex | **CX-01** : rattachement `capex` propre dans Codex (contexte = code CAPEX), pas un CAPEX traité comme un projet ; **CX-02** : les pièces d’un CAPEX sont des **sous-types** de types existants (GA, RSQ, AUT, FIN, DEF, REM), pas de nouveaux types ; **CX-07** : un dossier de jalon déposé par Arche est placé sous **conservation légale** (gel juridique), pas approuvé d’office. Côté Arche : sous-type proposé au dépôt, « Dossier de jalon G1 / G2 / G3 » pour une version figée ; rattachement CAPEX et gel juridique envoyés dès que Codex les accepte (`CODEX_CAPEX=on`). CX-06 (accès des filiales) attend O-04 et O-02 | **retenu** |
+
+## 6. Données à fournir D-1 à D-8 : données fictives pour la bêta (30 nov. 2026)
+
+Réponse du responsable produit (30 nov. 2026, page « Suivi Atrium ») : **« La beta ne doit avoir que des données fictives.
+Crée donc des données pour une entreprise fictive. »** La bêta n’attend plus aucune donnée réelle : chaque donnée à fournir est
+remplacée par celle d’un groupe inventé, **Orvane Industries**, dans le jeu de démonstration (`src/server/db/seed/demo.ts`,
+`npm run db:reset-demo` en local, `npm run db:demo-topup` sur un serveur de démonstration existant). Aucun nom de personne,
+d’entreprise ou de projet réel ; adresses en domaines `.example` réservés. Les données réelles viendront au déploiement général
+(`ARCHE_SEED=production`, [`PILOTE.md`](PILOTE.md) §6).
+
+| # | Donnée attendue | Décision : données fictives pour la bêta | ★ |
+|---|---|---|---|
+| D-1 | Liste des filiales (code, nom, pays, zone, devise, CA) | trois filiales fictives dans trois pays et trois zones : **APM** Atlas Process Maroc (MA, Afrique du Nord, MAD, CA 2025 62 000 k€), **SAI** Sahel Agro Industries (SN, Afrique de l’Ouest, XOF, 24 000 k€), **SMC** Filiale partenaire (FR, Europe, EUR, 18 200 k€ ; la filiale de démonstration de Matrix, `matrix.pub_filiales`, dont le site accueille les laboratoires de démonstration de Crucible) ; CA saisis au nom de la DAF groupe fictive ; taux de change de référence fictifs | **données fictives pour la bêta** |
+| D-2 | Sites (usines) des filiales | quatre sites avec leurs coordonnées et un **code au format de Matrix** (`sites.matrix_code`, migration `0038`, clé du futur miroir de `matrix.pub_sites`, D21) : `kenitra` (usine de Kénitra, APM), `thies` et `kaolack` (SAI), `smc` (site de Saint-Martin-de-Crau, SMC, **code du site de démonstration de Matrix**) ; les trois premiers sont à ajouter au référentiel de démonstration de Matrix ([`DEMANDES-MATRIX.md`](DEMANDES-MATRIX.md) M-20, brouillon) | **données fictives pour la bêta** |
+| D-3 | Membres du COPIL GPI, présidence | COPIL GPI fictif : présidé par la directrice industrielle groupe (N-6) ; deux membres (rôle `copil_member`) : un directeur membre du COPIL et la directrice de la stratégie du groupe ; G1 de CPX-SAI-2026-02 devant le comité | **données fictives pour la bêta** |
+| D-4 | Premiers comptes et rôles | une personne fictive par profil (« Voir en tant que »), plus les directeurs des trois zones, les équipes des trois filiales (sponsor, chef de projet, contrôleur de gestion) et un administrateur Arche | **données fictives pour la bêta** |
+| D-5 | Matrice de délégation du groupe | la matrice du groupe fictif est celle des **valeurs d’amorce** de la spec 05 §5 (C-4), enregistrée comme matrice en vigueur depuis le 1er janv. 2024 (historique de la page Administration › Matrice de délégation) | **données fictives pour la bêta** |
+| D-6 | Liste type du pack ingénierie (pièces, poids) | la **liste d’amorce** du pack (`PACK_TEMPLATE`, C-9) vaut liste du groupe fictif ; packs complets ou en cours sur les CAPEX de démonstration | **données fictives pour la bêta** |
+| D-7 | Définitions RSPDI et ASPD, preuves attendues des jalons HS | définitions du groupe fictif : **RSPDI** = revue de sécurité pré-démarrage industriel, tenue par la SSE groupe avant l’introduction des fluides ou des matières, preuve : compte rendu signé et liste de levée des réserves (PSSR) ; **ASPD** = audit de sécurité post-démarrage, mené par la SSE groupe dans les mois qui suivent la mise en service, preuve : rapport d’audit (HS 6) ; HS 2 : rapport HazID ; HS 3 : rapport HazOp / AMDEC ; HS 4 : compte rendu d’inspection du chantier ; preuves référencées dans Codex (`NOT-…`) ; dans Vigie quand elle publie les études (AR-033) | **données fictives pour la bêta** |
+| D-8 | Relevé de l’existant (C-10) | relevé fictif saisi au nom de la directrice industrielle groupe (`kpi_baselines`, 1er oct. 2026) : délai d’un G1 24 jours ouvrés, G2 38, K3 15, G3 31 ; 27 documents statiques par dossier de jalon ; 45 % de décisions tracées ; la page *Objectifs DIG-PRODI* compare les jalons décidés dans la démonstration à ces références | **données fictives pour la bêta** |
+
+Le jeu couvre tout le cycle DIG-PRODI : idées (APM, SAI, SMC, tous états), brouillon (CPX-APM-2026-02), phase 1 avec son G1
+devant le COPIL GPI (CPX-SAI-2026-02), phase 2 (CPX-APM-2026-01, CPX-SAI-2026-03), exécution avec engagé et réalisé
+(CPX-SAI-2026-01), démarrage et montée en cadence (CPX-APM-2025-01), et un **CAPEX clos** (CPX-SMC-2024-01 : G1 à G3,
+clôture comptable, immobilisations, gains de l’année 1, post-audits à M+6 et M+12, M+24 à venir) ; enveloppes, scénarios,
+notes de priorité, besoins machines répondus par les projets de démonstration de Keystone (RB-001 à RB-005, RCF-019, APM-008).
 

@@ -3,7 +3,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { testDatabase, type TestDatabase } from '@/test/db';
-import { capex, capexActions, machineNeeds, rexEntries, sites, wbsTasks } from '../schema';
+import { capex, capexActions, delegationMatrices, kpiBaselines, machineNeeds, rexEntries, sites, wbsTasks } from '../schema';
 import { isEarlierDemoSet, topUpDemo } from './demo-topup';
 
 describe('topUpDemo', () => {
@@ -15,7 +15,19 @@ describe('topUpDemo', () => {
 
   it('adds nothing to the current data set', async () => {
     const r = await t.db.transaction((tx) => topUpDemo(tx));
-    expect(r).toMatchObject({ people: 0, roles: 0, sites: 0, located: 0, capex: [], copil: false, needs: [], delivery: false, startup: false, governance: false, rex: 0, actions: [], wbs: [] });
+    expect(r).toMatchObject({ people: 0, roles: 0, sites: 0, located: 0, capex: [], copil: false, needs: [], delivery: false, startup: false, governance: false, rex: 0, actions: [], wbs: [], subsidiaries: [], revenues: 0, matrixCodes: 0, closed: false, smc: false, delegation: false, kpi: false });
+  });
+
+  it('the fictitious company: Matrix codes, the delegation matrix and the survey of the existing process, once (30 Nov 2026)', async () => {
+    await t.db.update(sites).set({ matrixCode: null });
+    await t.db.delete(delegationMatrices);
+    await t.db.delete(kpiBaselines);
+    const r = await t.db.transaction((tx) => topUpDemo(tx));
+    expect(r).toMatchObject({ matrixCodes: 4, delegation: true, kpi: true, subsidiaries: [], closed: false });
+    expect((await t.db.select({ c: sites.matrixCode }).from(sites)).map((s) => s.c).sort()).toEqual(['kaolack', 'kenitra', 'smc', 'thies']);
+    expect(await t.db.$count(kpiBaselines)).toBe(6);
+    const again = await t.db.transaction((tx) => topUpDemo(tx));
+    expect(again).toMatchObject({ matrixCodes: 0, delegation: false, kpi: false });
   });
 
   it('puts back what an older data set lacked, once', async () => {
@@ -27,11 +39,11 @@ describe('topUpDemo', () => {
     await t.db.update(sites).set({ latitude: null, longitude: null });
 
     const r = await t.db.transaction((tx) => topUpDemo(tx));
-    expect(r.located).toBe(3);
+    expect(r.located).toBe(4);
     expect(r.rex).toBe(4);
     expect(r.actions).toEqual(['CPX-APM-2026-01', 'CPX-SAI-2026-01']);
     expect(r.wbs).toEqual(['CPX-APM-2026-01', 'CPX-SAI-2026-01']);
-    expect(await t.db.$count(capexActions)).toBe(6);
+    expect(await t.db.$count(capexActions)).toBe(7); // 6 of APM and SAI, 1 (done) of the closed CPX-SMC-2024-01
     expect(await t.db.$count(wbsTasks)).toBe(9);
 
     const again = await t.db.transaction((tx) => topUpDemo(tx));
