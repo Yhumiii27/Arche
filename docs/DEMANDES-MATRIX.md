@@ -158,9 +158,10 @@ le commentaire de `pub_besoins_machines` dans `0009_share_needs`, désormais pro
 déjà écrites des journaux en ajout seul (`audit_entries`, `signatures`), des versions de dossier figées et de la file des
 webhooks envoyés.
 
-## M-20 · Sites des filiales fictives dans le référentiel de démonstration (brouillon, 30 nov. 2026)
+## M-20 · Sites des filiales fictives dans le référentiel de démonstration (30 nov. 2026)
 
-**Brouillon : rien n’est envoyé à Matrix sans le « validé » du responsable produit.** La bêta d’Arche ne tient que des données
+**Envoyée le 30 nov. 2026** (« validé » du responsable produit du même jour) : entrée OUVERTE du `REQUESTS.md` de Matrix,
+https://github.com/Yhumiii27/Matrix/pull/113. La bêta d’Arche ne tient que des données
 fictives (D-1 à D-8, `DECISIONS.md` §6). Ses sites portent désormais un code au format de Matrix (`arche.sites.matrix_code`,
 `^[a-z][a-z0-9_]{1,31}$`) : `smc` existe déjà dans le référentiel de démonstration de Matrix (filiale SMC) ; `kenitra` (filiale
 APM, MA), `thies` et `kaolack` (filiale SAI, SN) n’y sont pas. Demande : ajouter ces trois sites et les filiales APM et SAI
