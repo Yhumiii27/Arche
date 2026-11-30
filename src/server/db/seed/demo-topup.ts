@@ -3,13 +3,16 @@
 // people and their roles, the sites and their coordinates, the CAPEX of the data set (with, for a CAPEX added now, its COPIL
 // GPI circuit), the machine needs, the delivery data (safety milestones, permits, pack, actuals; delivery 5), the start-up of
 // CPX-APM-2025-01 (delivery 6), the reviews and snapshots, the lessons learned of the SAI CAPEX, the action plans and the WBS
-// — each part only where the database has none of it. Refused on a database not seeded with
+// — each part only where the database has none of it. The fictitious company of the beta (owner, 30 Nov 2026, D-1 to D-8):
+// the subsidiary SMC and its reference revenue, the sites' Matrix codes where none is set, the other people of the group, the
+// closed CAPEX CPX-SMC-2024-01 with its closure and post-audits, SMC's ideas and envelope, the group's delegation matrix and
+// the survey of the existing process when the database has none. Refused on a database not seeded with
 // the demonstration data set. `npm run db:demo-topup` (scripts/db-demo-topup.ts).
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
-import { assetClasses, authorizations, capex, capexScores, envelopes, ideas, portfolioScenarios, exchangeRates, capexActions, gates, hsStatuses, machineNeeds, packItems, productionLines, reviews, rexEntries, roleAssignments, sites, users, wbsTasks } from '../schema';
+import { assetClasses, authorizations, capex, capexScores, delegationMatrices, envelopes, ideas, kpiBaselines, portfolioScenarios, exchangeRates, capexActions, gates, hsStatuses, machineNeeds, packItems, productionLines, referenceRevenues, reviews, rexEntries, roleAssignments, sites, subsidiaries, users, wbsTasks } from '../schema';
 import { syncKeystone } from '@/server/integrations/keystone/mirror';
 import type { Tx } from '../types';
-import { DEMO_ASSET_CLASSES, DEMO_CAPEX, DEMO_PEOPLE, DEMO_RATES, DEMO_SITES, DEMO_SUBSIDIARIES, saiRex, seedActions, seedCapex, seedCopilGate, seedDelivery, seedEnvelopes, seedBenefitsPlan, seedGovernance, seedIdeas, seedPortfolio, seedSageCodes, seedNeeds, seedStartup, seedWbs } from './demo';
+import { CLOSED_CAPEX, DEMO_ASSET_CLASSES, DEMO_CAPEX, DEMO_PEOPLE, DEMO_RATES, DEMO_REVENUES, DEMO_SITES, DEMO_SUBSIDIARIES, saiRex, seedActions, seedCapex, seedClosedCapex, seedCopilGate, seedDelegationMatrix, seedDelivery, seedEnvelopes, seedBenefitsPlan, seedGovernance, seedIdeas, seedKpiBaselines, seedPortfolio, seedSageCodes, seedNeeds, seedSmcPortfolio, seedStartup, seedWbs } from './demo';
 import { readSeedRecord } from './mode';
 
 export interface TopUpReport {
@@ -33,6 +36,20 @@ export interface TopUpReport {
   envelopes: boolean;
   portfolio: boolean;
   ideas: boolean;
+  /** Subsidiaries of the data set added (SMC, 30 Nov 2026). */
+  subsidiaries: string[];
+  /** Reference revenues added. */
+  revenues: number;
+  /** Sites given their Matrix code. */
+  matrixCodes: number;
+  /** The closed CAPEX's closure, post-audits and history (with the CAPEX added now). */
+  closed: boolean;
+  /** SMC's ideas and envelope. */
+  smc: boolean;
+  /** The group's delegation matrix, when the database has none. */
+  delegation: boolean;
+  /** The survey of the existing process (kpi_baselines), when the database has none. */
+  kpi: boolean;
 }
 
 export async function topUpDemo(tx: Tx): Promise<TopUpReport> {
@@ -40,7 +57,15 @@ export async function topUpDemo(tx: Tx): Promise<TopUpReport> {
   if (((await readSeedRecord(tx))?.mode ?? 'demo') !== 'demo') throw new Error('This database was not seeded with the demonstration data set: nothing changed');
   const subs = await tx.select({ code: capex.subsidiaryCode }).from(capex).where(inArray(capex.subsidiaryCode, DEMO_SUBSIDIARIES.map((s) => s.code))).limit(1);
   if (!subs.length) throw new Error('The demonstration subsidiaries have no CAPEX in this database: nothing changed');
-  const report: TopUpReport = { people: 0, roles: 0, sites: 0, located: 0, capex: [], copil: false, needs: [], delivery: false, startup: false, governance: false, rex: 0, actions: [], wbs: [], rates: 0, envelopes: false, portfolio: false, ideas: false };
+  const report: TopUpReport = { people: 0, roles: 0, sites: 0, located: 0, capex: [], copil: false, needs: [], delivery: false, startup: false, governance: false, rex: 0, actions: [], wbs: [], rates: 0, envelopes: false, portfolio: false, ideas: false, subsidiaries: [], revenues: 0, matrixCodes: 0, closed: false, smc: false, delegation: false, kpi: false };
+
+  // Subsidiaries of the data set (before the people and sites that name them), by code, and their reference revenue.
+  const haveSubs = new Set((await tx.select({ code: subsidiaries.code }).from(subsidiaries)).map((s) => s.code));
+  const newSubs = DEMO_SUBSIDIARIES.filter((s) => !haveSubs.has(s.code));
+  if (newSubs.length) await tx.insert(subsidiaries).values(newSubs.map((s) => ({ ...s })));
+  report.subsidiaries = newSubs.map((s) => s.code);
+  const revs = await tx.insert(referenceRevenues).values(DEMO_REVENUES).onConflictDoNothing().returning({ code: referenceRevenues.subsidiaryCode });
+  report.revenues = revs.length;
 
   // People and their roles, by e-mail.
   const known = new Map((await tx.select({ id: users.id, email: users.email }).from(users).where(inArray(users.email, DEMO_PEOPLE.map((p) => p.email)))).map((u) => [u.email, u.id]));
@@ -64,9 +89,16 @@ export async function topUpDemo(tx: Tx): Promise<TopUpReport> {
     if (!row) {
       await tx.insert(sites).values({ ...s });
       report.sites++;
-    } else if (row.latitude == null || row.longitude == null) {
-      await tx.update(sites).set({ latitude: s.latitude, longitude: s.longitude }).where(eq(sites.id, row.id));
-      report.located++;
+    } else {
+      if (row.latitude == null || row.longitude == null) {
+        await tx.update(sites).set({ latitude: s.latitude, longitude: s.longitude }).where(eq(sites.id, row.id));
+        report.located++;
+      }
+      // The Matrix code, when the site has none and no other site holds it.
+      if (row.matrixCode == null && !(await tx.select({ id: sites.id }).from(sites).where(eq(sites.matrixCode, s.matrixCode))).length) {
+        await tx.update(sites).set({ matrixCode: s.matrixCode }).where(eq(sites.id, row.id));
+        report.matrixCodes++;
+      }
     }
   }
   // The group's reference exchange rates (AR-039), by currency and period.
@@ -195,6 +227,25 @@ export async function topUpDemo(tx: Tx): Promise<TopUpReport> {
   if (!(await tx.select({ id: ideas.id }).from(ideas).limit(1)).length && ideaPeople.every((k) => { try { return !!idOf(k); } catch { return false; } })) {
     await seedIdeas(tx, idOf, nameOf);
     report.ideas = true;
+  }
+  // The fictitious company of the beta (30 Nov 2026): the closed CAPEX's history when the CAPEX was added now, SMC's ideas and
+  // envelope when SMC has no idea, the group's delegation matrix and the survey of the existing process when there are none.
+  const closed = (await tx.select({ id: capex.id }).from(capex).where(eq(capex.code, CLOSED_CAPEX)))[0];
+  if (closed && report.capex.includes(CLOSED_CAPEX)) {
+    await seedClosedCapex(tx, closed.id, idOf, nameOf);
+    report.closed = true;
+  }
+  if (!(await tx.select({ id: ideas.id }).from(ideas).where(eq(ideas.subsidiaryCode, 'SMC')).limit(1)).length) {
+    await seedSmcPortfolio(tx, idOf, nameOf);
+    report.smc = true;
+  }
+  if (!(await tx.select({ v: delegationMatrices.validFrom }).from(delegationMatrices).limit(1)).length) {
+    await seedDelegationMatrix(tx, nameOf);
+    report.delegation = true;
+  }
+  if (!(await tx.select({ k: kpiBaselines.key }).from(kpiBaselines).limit(1)).length) {
+    await seedKpiBaselines(tx, nameOf);
+    report.kpi = true;
   }
   return report;
 }

@@ -107,7 +107,7 @@ describe('delivery 5: dashboards and governance', () => {
     expect((await portfolioDashboard(await getViewer(), null)).rows.map((r) => r.code)).toEqual(['CPX-APM-2025-01', APM]);
     as('dir_ig');
     const p = await portfolioDashboard(await getViewer(), null);
-    expect(p.rows.map((r) => r.code)).toEqual(['CPX-APM-2025-01', APM, SAI, 'CPX-SAI-2026-02', 'CPX-SAI-2026-03']);
+    expect(p.rows.map((r) => r.code)).toEqual(['CPX-APM-2025-01', APM, SAI, 'CPX-SAI-2026-02', 'CPX-SAI-2026-03', 'CPX-SMC-2024-01']);
     expect(p.rows.find((r) => r.code === APM)!.trend.length).toBeGreaterThanOrEqual(12);
     const agenda = await copilAgenda(await getViewer());
     // The demo G1 of CPX-SAI-2026-02 waits for the committee; the G1 of CPX-SAI-2026-03 was decided less than 90 days ago.

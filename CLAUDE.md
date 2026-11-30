@@ -131,6 +131,11 @@ added read-only to a session (never modified); requests to them go in `docs/DEMA
 - **Logo, Norma 2.3.0** (owner, 25 Nov 2026; `norma/charte/COQUE.md` § 8 bis): the brand of the sidebar and of the top bar is the
   charter's `ToolLogo code="arche"` (`@norma/charte/ds/ToolLogo`, 26 px, 20 px in the top bar), also on the pages outside the shell
   (sign-in…); the favicon is `src/app/icon.svg`, a copy of `norma/charte/logos/arche.svg` (checked by `src/app/icon.test.ts`).
+- **Beta on fictitious data (owner, 30 Nov 2026, D-1 to D-8; `docs/DECISIONS.md` §6, `docs/PILOTE.md` §6)**: « La beta ne doit
+  avoir que des données fictives » — the demo data set is the fictitious group Orvane Industries (subsidiaries APM, SAI, SMC in
+  three countries, sites with their Matrix code `sites.matrix_code`, the whole cycle down to the closed CPX-SMC-2024-01 with its
+  post-audits, the group's delegation matrix, the survey of the existing process `kpi_baselines`); `db:demo-topup` adds it to an
+  existing demo server. Never a real person, company or project name in it.
 - **Owner's answers**: questionnaire "Décisions Arche", https://claude.ai/artifact/B2xm3cfZvTvXfRE6TinNNe — read its database
   (ArtifactData, collection `answers`, one document per question id: `choice` = default | altN | other | discuss, `note`)
   before each delivery and apply the answers to `docs/DECISIONS.md`; rebuild it with `npm run questionnaire:page`

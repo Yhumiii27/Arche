@@ -1,11 +1,17 @@
-// Demonstration data set (N-21): two fictitious subsidiaries — Atlas Process Maroc (APM, North Africa) and Sahel Agro
-// Industries (SAI, West Africa) —, the group, one person per profile and three CAPEX (one Light, one Strategic, one draft).
-// No real person or company. The e-mail domains are reserved example domains.
+// Demonstration data set (N-21) of a fictitious company, the group « Orvane Industries » (owner, 30 Nov 2026: « La beta ne doit
+// avoir que des données fictives », D-1 to D-8 of docs/DECISIONS.md): three subsidiaries in three countries — Atlas Process
+// Maroc (APM, Morocco, North Africa), Sahel Agro Industries (SAI, Senegal, West Africa) and the partner subsidiary of the suite's
+// demo (SMC, France, Europe; Matrix's filiale SMC, site `smc`) —, their sites with a code in Matrix's form, the group's people
+// (one per profile, the COPIL GPI, zone directors, the subsidiaries' teams), CAPEX across the whole DIG-PRODI cycle (ideas, draft,
+// G1 in review, preliminary design, execution with actuals, start-up with ramp-up, closed with its post-audits), envelopes,
+// scenarios, scores, the group's delegation matrix and the survey of the existing process (kpi_baselines). No real person,
+// company or project: names are invented, the e-mail domains are reserved example domains.
 import { eq } from 'drizzle-orm';
 import type { RoleKey, ScopeKind, ExpertSpeciality } from '@/config/roles';
 import {
   assetClasses, authorizations, exchangeRates, budgetLines, capexActions, wbsTasks, budgetVersions, capex, capexLots, capexSnapshots, hsStatuses, lotActuals, packItems, productionLines, rampupDays, reviews, rexEntries, capexMembers, decisions, gateCriteriaResults, gates, phaseTransitions, referenceRevenues, risks,
   roleAssignments, sites, subsidiaries, users, zones, type CapexRole, type EstimateClass, type GateCode,
+  benefitActuals, closureStatements, delegationMatrices, fixedAssetTransfers, kpiBaselines, lotFinalCosts, postAudits,
 } from '../schema';
 import { createHash } from 'node:crypto';
 import { circuitTemplate } from '@/domain/circuits';
@@ -19,9 +25,13 @@ import { addDaysIso } from '@/lib/dates';
 import { takeSnapshots, weekOf } from '@/server/dal/governance';
 import { recomputeLines } from '@/server/dal/rampup';
 import { readValues } from '@/domain/lifecycle';
+import { DEFAULT_MATRIX } from '@/domain/delegation';
 import type { Tx } from '../types';
 import type { ActionSource } from '@/domain/actions';
 import type { InvestmentType } from '@/domain/capex';
+
+/** The fictitious group of the data set (shown in the documentation; the group itself has no row in Arche). */
+export const DEMO_GROUP = { name: 'Orvane Industries' } as const;
 
 export const DEMO_ZONES = [
   { code: 'AFN', name: 'North Africa', boundsWest: -18, boundsNorth: 38, boundsEast: 12, boundsSouth: 18 },
@@ -32,6 +42,8 @@ export const DEMO_ZONES = [
 export const DEMO_SUBSIDIARIES = [
   { code: 'APM', name: 'Atlas Process Maroc', countryIso2: 'MA', zoneCode: 'AFN', currency: 'MAD' },
   { code: 'SAI', name: 'Sahel Agro Industries', countryIso2: 'SN', zoneCode: 'AFO', currency: 'XOF' },
+  // Matrix's demo subsidiary (matrix.pub_filiales: SMC « Filiale partenaire », EUR), whose site hosts Crucible's demo laboratories.
+  { code: 'SMC', name: 'Filiale partenaire', countryIso2: 'FR', zoneCode: 'EUR', currency: 'EUR' },
 ] as const;
 
 /** The group's reference rates of the demo (AR-039): units for one euro, by fiscal year, and October 2026 for the dirham. */
@@ -52,9 +64,11 @@ export const DEMO_ASSET_CLASSES = [
 ];
 
 export const DEMO_SITES = [
-  { subsidiaryCode: 'APM', name: 'Kénitra plant', city: 'Kénitra', countryIso2: 'MA', latitude: 34.261, longitude: -6.58 },
-  { subsidiaryCode: 'SAI', name: 'Thiès site', city: 'Thiès', countryIso2: 'SN', latitude: 14.791, longitude: -16.926 },
-  { subsidiaryCode: 'SAI', name: 'Kaolack plant', city: 'Kaolack', countryIso2: 'SN', latitude: 14.152, longitude: -16.073 },
+  { subsidiaryCode: 'APM', name: 'Kénitra plant', city: 'Kénitra', countryIso2: 'MA', latitude: 34.261, longitude: -6.58, matrixCode: 'kenitra' },
+  { subsidiaryCode: 'SAI', name: 'Thiès site', city: 'Thiès', countryIso2: 'SN', latitude: 14.791, longitude: -16.926, matrixCode: 'thies' },
+  { subsidiaryCode: 'SAI', name: 'Kaolack plant', city: 'Kaolack', countryIso2: 'SN', latitude: 14.152, longitude: -16.073, matrixCode: 'kaolack' },
+  // Matrix's demo site `smc` (matrix.pub_sites), the site of laboratoire 67 and PDE in Crucible's demo.
+  { subsidiaryCode: 'SMC', name: 'Saint-Martin-de-Crau site', city: 'Saint-Martin-de-Crau', countryIso2: 'FR', latitude: 43.639, longitude: 4.812, matrixCode: 'smc' },
 ] as const;
 
 interface DemoPerson {
@@ -69,6 +83,7 @@ interface DemoPerson {
 const G = 'groupe.example';
 const APM = 'atlas-process.example';
 const SAI = 'sahel-agro.example';
+const SMC = 'filiale-partenaire.example';
 
 /** One persona per profile (the "View as" list) first, then the other people of the data set. */
 export const DEMO_PEOPLE: DemoPerson[] = [
@@ -88,12 +103,21 @@ export const DEMO_PEOPLE: DemoPerson[] = [
   { key: 'sai_sponsor', name: 'Moussa Ndiaye', email: `m.ndiaye@${SAI}`, title: 'Managing director', subsidiary: 'SAI', roles: [{ role: 'sponsor', scope: 'subsidiary', ref: 'SAI' }] },
   { key: 'sai_lead', name: 'Fatou Sarr', email: `f.sarr@${SAI}`, title: 'Dedicated project lead', subsidiary: 'SAI', roles: [{ role: 'project_lead', scope: 'capex', ref: 'CPX-SAI-2026-01' }, { role: 'project_lead', scope: 'capex', ref: 'CPX-SAI-2026-02' }, { role: 'project_lead', scope: 'capex', ref: 'CPX-SAI-2026-03' }] },
   { key: 'sai_controller', name: 'Ibrahima Fall', email: `i.fall@${SAI}`, title: 'Management controller', subsidiary: 'SAI', roles: [{ role: 'controller', scope: 'subsidiary', ref: 'SAI' }] },
+  // The rest of the fictitious group (D-3, D-4): the COPIL GPI's other members, the other zone directors, the SMC team.
+  { key: 'copil_strategy', name: 'Élise Fontaine', email: `e.fontaine@${G}`, title: 'Group strategy director — COPIL GPI member', subsidiary: null, roles: [{ role: 'copil_member', scope: 'group', ref: null }] },
+  { key: 'zone_afo', name: 'Awa Koné', email: `a.kone@${G}`, title: 'Zone director — West Africa', subsidiary: null, roles: [{ role: 'zone_director', scope: 'zone', ref: 'AFO' }] },
+  { key: 'zone_eur', name: 'Pierre Lemaire', email: `p.lemaire@${G}`, title: 'Zone director — Europe', subsidiary: null, roles: [{ role: 'zone_director', scope: 'zone', ref: 'EUR' }] },
+  { key: 'smc_sponsor', name: 'Hélène Brun', email: `h.brun@${SMC}`, title: 'Managing director', subsidiary: 'SMC', roles: [{ role: 'sponsor', scope: 'subsidiary', ref: 'SMC' }] },
+  { key: 'smc_lead', name: 'Antoine Mercier', email: `a.mercier@${SMC}`, title: 'Project lead', subsidiary: 'SMC', roles: [{ role: 'project_lead', scope: 'capex', ref: 'CPX-SMC-2024-01' }] },
+  { key: 'smc_controller', name: 'Camille Roux', email: `c.roux@${SMC}`, title: 'Management controller', subsidiary: 'SMC', roles: [{ role: 'controller', scope: 'subsidiary', ref: 'SMC' }] },
 ];
 
 export interface DemoCapex {
   code: string; subsidiary: string; site: string; title: string; investmentType: 'new_plant' | 'new_line' | 'extension' | 'other';
-  status: 'draft' | 'active'; phase: 'cadrage' | 'avant_projet' | 'execution' | 'demarrage'; typology: 'light' | 'strategic' | null;
+  status: 'draft' | 'active' | 'closed'; phase: 'cadrage' | 'avant_projet' | 'execution' | 'demarrage'; typology: 'light' | 'strategic' | null;
   sponsor: string; lead: string; team: [string, CapexRole][]; openedOn?: string; needDate?: string;
+  /** Start of commissioning (a CAPEX past its K3). */
+  mesStartedOn?: string;
   /** Gates passed: code and decision date. */
   passed: [GateCode, string][];
   lots: [string, string][];
@@ -171,16 +195,34 @@ export const DEMO_CAPEX: DemoCapex[] = [
     risks: [{ title: 'Grid operator’s connection study late', category: 'schedule', p: 3, i: 2, owner: 'sai_lead', response: 'Study requested with the G1 dossier', due: '2026-12-01' }],
     decisions: [['2026-09-24', 'copil_gpi', 'G1 Go: grid connection study to deliver before the preliminary design']],
   },
+  {
+    // The whole cycle: G1 to G3 decided, closed on its G3 (accounting closure, fixed assets), post-audits at 6 and 12 months
+    // after the start of commissioning, the one at 24 months to come (seedClosedCapex).
+    code: 'CPX-SMC-2024-01', subsidiary: 'SMC', site: 'Saint-Martin-de-Crau site', title: 'Environmental test hall for laboratoire 67', investmentType: 'extension', status: 'closed', phase: 'demarrage', typology: 'light',
+    sponsor: 'smc_sponsor', lead: 'smc_lead', team: [['smc_lead', 'lead'], ['smc_controller', 'controller']], openedOn: '2023-12-04', needDate: '2025-02-01', mesStartedOn: '2025-02-03',
+    passed: [['G1', '2024-03-12'], ['G2', '2024-06-18'], ['K3', '2025-01-28'], ['G3', '2025-09-25']],
+    lots: [['buildings', 'Test hall extension'], ['utilities', 'Air handling and power supply'], ['other', 'Climatic chambers and instrumentation']],
+    versions: [
+      { cls: 'E50', status: 'superseded', amounts: [700, 350, 500], on: '2024-02-20', basis: 'Ratios of the existing test hall' },
+      { cls: 'E10', status: 'validated', amounts: [760, 380, 520], on: '2024-06-05', basis: 'Firm quotes of the builder and the chamber supplier', g2: true },
+    ],
+    risks: [{ title: 'Chamber delivery after the hall handover', category: 'schedule', p: 2, i: 2, owner: 'smc_lead', response: 'Delivery slot booked with the order', status: 'closed' }],
+    decisions: [['2024-06-18', 'ceo', 'G2 Go: test hall extension ordered'], ['2025-01-28', 'dir_ig', 'K3: ready to start'], ['2025-09-25', 'dir_ig', 'G3 Go: transferred to operations, CAPEX closed']],
+  },
 ];
 
 /** Reference revenue of the demo subsidiaries (k€). */
-const DEMO_REVENUES = [
+export const DEMO_REVENUES = [
   { subsidiaryCode: 'APM', fiscalYear: 2025, revenueKeur: 62000, enteredByName: 'Paul Renaud', sourceNote: '2025 audited accounts' },
   { subsidiaryCode: 'SAI', fiscalYear: 2025, revenueKeur: 24000, enteredByName: 'Paul Renaud', sourceNote: '2025 audited accounts' },
+  { subsidiaryCode: 'SMC', fiscalYear: 2023, revenueKeur: 17500, enteredByName: 'Paul Renaud', sourceNote: '2023 audited accounts' },
+  { subsidiaryCode: 'SMC', fiscalYear: 2025, revenueKeur: 18200, enteredByName: 'Paul Renaud', sourceNote: '2025 audited accounts' },
 ];
 
 const GATE_DECIDER_KEY: Record<GateCode, string> = { G1: 'dir_ig', G2: 'ceo', K3: 'dir_ig', G3: 'dir_ig' };
 const PHASE_AFTER: Record<GateCode, string> = { G1: 'avant_projet', G2: 'execution', K3: 'demarrage', G3: 'demarrage' };
+/** The controller of a demo CAPEX: its team's, else its subsidiary's. */
+const controllerOf = (c: DemoCapex) => c.team.find(([, r]) => r === 'controller')?.[0] ?? (c.subsidiary === 'APM' ? 'controller' : 'sai_controller');
 const at = (day: string) => new Date(`${day}T10:00:00Z`);
 /** Calendar days between the submission of a demonstration gate and its decision (the C-10 delay indicator reads them). */
 const DEMO_REVIEW_DAYS: Record<GateCode, number> = { G1: 6, G2: 16, K3: 7, G3: 14 };
@@ -203,6 +245,11 @@ export async function seedDemo(tx: Tx): Promise<void> {
   const nameOf = (key: string) => DEMO_PEOPLE.find((p) => p.key === key)!.name;
   for (const c of DEMO_CAPEX) await seedCapex(tx, c, siteId, idOf, nameOf);
   await seedDemoExtras(tx, idOf, nameOf);
+  await seedDelegationMatrix(tx, nameOf);
+  await seedKpiBaselines(tx, nameOf);
+  const [closed] = await tx.select({ id: capex.id }).from(capex).where(eq(capex.code, CLOSED_CAPEX));
+  await seedClosedCapex(tx, closed.id, idOf, nameOf);
+  await seedSmcPortfolio(tx, idOf, nameOf);
 }
 
 /** One CAPEX of the data set: lots, budget versions, opening, risks, gates passed with their circuits, decisions. */
@@ -211,6 +258,7 @@ export async function seedCapex(tx: Tx, c: DemoCapex, siteId: ReadonlyMap<string
     code: c.code, subsidiaryCode: c.subsidiary, siteId: siteId.get(c.site) ?? null, title: c.title, investmentType: c.investmentType,
     status: c.status, phase: c.phase, typology: c.typology, typologySource: c.typology ? 'computed' : null, lifecycleModelVersion: c.openedOn ? '4.0' : null,
     needDate: c.needDate ?? null, openedAt: c.openedOn ? at(c.openedOn) : null, sponsorUserId: idOf(c.sponsor), leadUserId: idOf(c.lead),
+    mesStartedOn: c.mesStartedOn ?? null, closedAt: c.status === 'closed' && c.passed.length ? at(c.passed[c.passed.length - 1][1]) : null,
   }).returning({ id: capex.id });
   const capexId = row.id;
   await tx.insert(capexMembers).values(c.team.map(([key, capexRole]) => ({ capexId, userId: idOf(key), capexRole })));
@@ -221,8 +269,8 @@ export async function seedCapex(tx: Tx, c: DemoCapex, siteId: ReadonlyMap<string
     const validated = v.status === 'validated' || v.status === 'superseded';
     const [bv] = await tx.insert(budgetVersions).values({
       capexId, number: i + 1, estimateClass: v.cls, status: v.status, basis: v.basis, createdByName: nameOf(c.lead), isG2Baseline: !!v.g2,
-      submittedAt: at(v.on), validatedAt: validated ? at(v.on) : null, validatedByName: validated ? nameOf(v.cls === 'E10' ? 'group_cfo' : c.subsidiary === 'APM' ? 'controller' : 'sai_controller') : null,
-      validatedByUserId: validated ? idOf(v.cls === 'E10' ? 'group_cfo' : c.subsidiary === 'APM' ? 'controller' : 'sai_controller') : null,
+      submittedAt: at(v.on), validatedAt: validated ? at(v.on) : null, validatedByName: validated ? nameOf(v.cls === 'E10' ? 'group_cfo' : controllerOf(c)) : null,
+      validatedByUserId: validated ? idOf(v.cls === 'E10' ? 'group_cfo' : controllerOf(c)) : null,
     }).returning({ id: budgetVersions.id });
     await tx.insert(budgetLines).values(v.amounts.map((amountKeur, j) => ({ budgetVersionId: bv.id, lotId: lotIds[j], amountKeur })));
   }
@@ -237,12 +285,17 @@ export async function seedCapex(tx: Tx, c: DemoCapex, siteId: ReadonlyMap<string
   let phase = 'cadrage';
   for (const [code, on] of c.passed) {
     const decider = GATE_DECIDER_KEY[code];
-    const kind: DossierKind | null = code === 'G1' ? 'business_case' : code === 'G2' ? 'investment' : null;
+    const kind: DossierKind | null = code === 'G1' ? 'business_case' : code === 'G2' ? 'investment' : code === 'G3' ? 'transfer' : null;
     const version = kind ? await seedDossier(tx, capexId, c.code, kind, 'approved', on, nameOf(c.lead), idOf(c.lead), { typology: c.typology }) : null;
     const [g] = await tx.insert(gates).values({ capexId, code, session: 1, status: 'decided', decision: 'go', createdAt: at(addDaysIso(on, -DEMO_REVIEW_DAYS[code])), decidedAt: at(on), decidedByName: nameOf(decider), decidedByUserId: idOf(decider), dossierVersionId: version?.id ?? null }).returning({ id: gates.id });
-    await seedCircuit(tx, g.id, code, c.typology, on, version?.hash ?? null, (actor) => actor === 'sponsor' ? c.sponsor : actor, nameOf, idOf, c.code);
-    await tx.insert(gateCriteriaResults).values({ gateId: g.id, criterionCode: code === 'G1' ? 'g1_budget_e50' : 'g2_budget_e10', state: 'met', value: code === 'G1' ? 'E50' : 'E10' });
-    await tx.insert(phaseTransitions).values({ capexId, fromStatus: 'active', fromPhase: phase, toStatus: 'active', toPhase: PHASE_AFTER[code], gateCode: code, effectiveOn: on, byName: nameOf(decider), byUserId: idOf(decider), occurredAt: at(on) });
+    // G3: the controller attests the closure, the sponsor countersigns as the internal client.
+    const personOf = (actor: string) => (actor === 'sponsor' || actor === 'internal_client' ? c.sponsor : actor === 'controller' ? controllerOf(c) : actor);
+    await seedCircuit(tx, g.id, code, c.typology, on, version?.hash ?? null, personOf, nameOf, idOf, c.code);
+    await tx.insert(gateCriteriaResults).values(code === 'G3'
+      ? { gateId: g.id, criterionCode: 'g3_accounts', state: 'met', value: 'attested' }
+      : { gateId: g.id, criterionCode: code === 'G1' ? 'g1_budget_e50' : 'g2_budget_e10', state: 'met', value: code === 'G1' ? 'E50' : 'E10' });
+    const closes = code === 'G3' && c.status === 'closed';
+    await tx.insert(phaseTransitions).values({ capexId, fromStatus: 'active', fromPhase: phase, toStatus: closes ? 'closed' : 'active', toPhase: PHASE_AFTER[code], gateCode: code, effectiveOn: on, byName: nameOf(decider), byUserId: idOf(decider), occurredAt: at(on) });
     phase = PHASE_AFTER[code];
   }
   if (c.decisions.length) {
@@ -633,4 +686,114 @@ export async function seedWbs(tx: Tx, apm: string, sai: string, idOf: (k: string
     t(sai, 3, await lotOf(sai, 'utilities'), 'Grid connection', '2026-11-02', '2027-03-31', 0, 'sai_lead'),
     t(sai, 4, null, 'Mechanical completion', '2027-04-30', '2027-04-30', 0, 'sai_lead', true),
   ]);
+}
+
+/**
+ * The fictitious group's delegation matrix (D-5): the seed values of spec 05 §5 (C-4), recorded as the group's matrix in force
+ * since 1 January 2024, so that the history page shows it and the administrator changes a dated matrix.
+ */
+export async function seedDelegationMatrix(tx: Tx, nameOf: (k: string) => string) {
+  await tx.insert(delegationMatrices).values({ validFrom: '2024-01-01', definition: structuredClone(DEFAULT_MATRIX) as unknown as Record<string, unknown>, updatedByName: nameOf('group_cfo') }).onConflictDoNothing();
+}
+
+/**
+ * The fictitious survey of the existing process (D-8, C-10): what a gate took and weighed before Arche, in the group's six-step
+ * paper process, as the group industrial director would have measured it on the gate dossiers of 2024–2025.
+ */
+export const DEMO_KPI_BASELINES = [
+  { key: 'delay:G1' as const, value: 24, source: 'Fictitious survey: 9 G1 dossiers of 2024–2025 (submission to decision e-mail)' },
+  { key: 'delay:G2' as const, value: 38, source: 'Fictitious survey: 6 G2 / AFE dossiers of 2024–2025' },
+  { key: 'delay:K3' as const, value: 15, source: 'Fictitious survey: 5 ready-to-start visas of 2024–2025' },
+  { key: 'delay:G3' as const, value: 31, source: 'Fictitious survey: 4 closures of 2024–2025' },
+  { key: 'documents' as const, value: 27, source: 'Fictitious survey: Word and Excel forms and annexes of 12 gate dossiers' },
+  { key: 'traced' as const, value: 45, source: 'Fictitious estimate: decisions with a signed minute among the 24 gates surveyed' },
+];
+
+export async function seedKpiBaselines(tx: Tx, nameOf: (k: string) => string) {
+  await tx.insert(kpiBaselines).values(DEMO_KPI_BASELINES.map((b) => ({ ...b, measuredOn: '2026-10-01', enteredByName: nameOf('dir_ig') }))).onConflictDoNothing();
+}
+
+/** The closed CAPEX of the data set. */
+export const CLOSED_CAPEX = 'CPX-SMC-2024-01';
+
+/**
+ * The closed CAPEX (CPX-SMC-2024-01): delivery done (safety milestones to HS 6, permit, pack, final actuals), commissioning on 3
+ * February 2025 and the test hall's ramp-up, the controller's accounting closure and the transfer of its lots into fixed assets,
+ * the validated business plan, the benefits of year 1 and the post-audits at 6 and 12 months (the one at 24 months is due on
+ * 3 February 2027), reviews, lessons of every phase (published) and a closed action.
+ */
+export async function seedClosedCapex(tx: Tx, capexId: string, idOf: (k: string) => string, nameOf: (k: string) => string) {
+  const lead = nameOf('smc_lead');
+  const ctl = nameOf('smc_controller');
+  const hse = nameOf('group_hse');
+  await tx.insert(hsStatuses).values([
+    { capexId, hsCode: 'HS2', status: 'passed', passedOn: '2024-03-01', evidenceRef: 'NOT-CPX-SMC-2024-01-001', updatedByName: hse },
+    { capexId, hsCode: 'HS3', status: 'passed', passedOn: '2024-05-28', evidenceRef: 'NOT-CPX-SMC-2024-01-003', updatedByName: hse },
+    { capexId, hsCode: 'HS4', status: 'passed', passedOn: '2025-01-21', evidenceRef: 'NOT-CPX-SMC-2024-01-006', updatedByName: hse },
+    { capexId, hsCode: 'PSSR', status: 'passed', passedOn: '2025-01-30', evidenceRef: 'NOT-CPX-SMC-2024-01-007', updatedByName: hse },
+    { capexId, hsCode: 'HS6', status: 'passed', passedOn: '2025-09-10', evidenceRef: 'NOT-CPX-SMC-2024-01-009', updatedByName: hse },
+  ]);
+  await tx.insert(authorizations).values([
+    { capexId, number: 1, kind: 'building_permit', title: 'Building permit — test hall extension', authority: 'Municipality of Saint-Martin-de-Crau', status: 'obtained', filedOn: '2024-04-02', obtainedOn: '2024-07-15', codexRef: 'REG-CPX-SMC-2024-01-001', updatedByName: lead },
+  ]);
+  await tx.insert(packItems).values(PACK_TEMPLATE.map((i) => ({ capexId, itemCode: i.code, status: 'validated' as const, codexRef: `PLN-${i.code.replace('.', '-').toUpperCase()}`, validatedOn: '2024-06-03', updatedByName: lead })));
+  const lots = (await tx.select({ id: capexLots.id, number: capexLots.number, kind: capexLots.kind }).from(capexLots).where(eq(capexLots.capexId, capexId))).sort((a, b) => a.number - b.number);
+  const windows: [string, string][] = [['2024-07', '2024-12'], ['2024-09', '2025-01'], ['2024-10', '2025-01']];
+  const finals = [742, 401, 515];
+  for (const [i, l] of lots.entries()) await tx.update(capexLots).set({ plannedStart: windows[i][0], plannedEnd: windows[i][1] }).where(eq(capexLots.id, l.id));
+  await tx.insert(lotActuals).values(lots.flatMap((l, i) => [
+    { lotId: l.id, month: '2024-10', committedKeur: Math.round(finals[i] * 0.95), spentKeur: Math.round(finals[i] * 0.4), physicalPct: 40, source: 'import' as const, enteredByName: ctl, enteredAt: at('2024-10-28') },
+    { lotId: l.id, month: '2025-02', committedKeur: finals[i], spentKeur: finals[i], physicalPct: 100, source: 'import' as const, enteredByName: ctl, enteredAt: at('2025-02-27') },
+  ]));
+  // Start-up: the hall's test hours per day, from 60 % to its nominal in about ten weeks.
+  const [line] = await tx.insert(productionLines).values({ capexId, number: 1, name: 'Environmental test hall', nominalPerDay: 20, unit: 'h', scrapTargetPct: 3, updatedByName: lead }).returning({ id: productionLines.id });
+  const start = Date.parse('2025-02-03T12:00:00Z');
+  const days = Array.from({ length: 120 }, (_, i) => new Date(start + i * 86_400_000).toISOString().slice(0, 10));
+  await tx.insert(rampupDays).values(days.map((day, i) => {
+    const k = Math.min(1, i / 70);
+    const scrap = Math.round((6 - 4 * k) * 10) / 10;
+    const a = Math.round((82 + 14 * k) * 10) / 10, p = Math.round((78 + 18 * k) * 10) / 10, q = Math.round((100 - scrap) * 10) / 10;
+    return { lineId: line.id, day, output: Math.round(20 * (0.6 + 0.45 * k) * 10) / 10, availabilityPct: a, performancePct: p, qualityPct: q, oeePct: Math.round((a * p * q) / 1000) / 10, scrapPct: scrap, plannedStop: false, enteredByName: lead, source: 'import' as const };
+  }));
+  await recomputeLines(tx, { id: capexId, mesStartedOn: '2025-02-03' }, readValues(null), '2025-09-25');
+  // Accounting closure and fixed assets (AR-050).
+  await tx.insert(closureStatements).values({ capexId, afeBalanceKeur: 760 + 380 + 520 - finals.reduce((x, y) => x + y, 0), note: 'Final costs from the 2025 ledger; no commitment left open', enteredByName: ctl });
+  await tx.insert(lotFinalCosts).values(lots.map((l, i) => ({ lotId: l.id, finalKeur: finals[i] })));
+  const cls = (kind: string) => DEMO_ASSET_CLASSES.find((c) => c.lotKinds.includes(kind)) ?? DEMO_ASSET_CLASSES[3];
+  await tx.insert(fixedAssetTransfers).values(lots.map((l, i) => {
+    const c = cls(l.kind);
+    return { lotId: l.id, capexId, assetClassCode: c.code, lifeYears: c.lifeYears, method: c.method, factor: c.factor, amountKeur: finals[i], inServiceOn: '2025-02-03', transferredByName: ctl, transferredAt: at('2025-09-15') };
+  }));
+  // Business plan, benefits and post-audits (AR-046): year 1 above the plan.
+  const flows = Array.from({ length: 9 }, (_, y) => ({ year: y, capexKeur: y === 0 ? 1660 : 0, opexKeur: y === 0 ? 0 : 110, revenueKeur: y === 0 ? 0 : 420 }));
+  await tx.insert(businessPlans).values({ capexId, horizonYears: 8, discountRatePct: 8, flows, updatedByName: ctl, validatedByName: nameOf('group_cfo'), validatedAt: at('2024-06-12') }).onConflictDoNothing();
+  await tx.insert(benefitActuals).values({ capexId, year: 1, revenueKeur: 455, opexKeur: 118, note: 'Test hours recharged to the group’s R&D projects, February 2025 to January 2026', enteredByName: ctl });
+  await tx.insert(postAudits).values([
+    { capexId, milestone: 6, heldOn: '2025-08-07', conclusion: 'on_track', summary: 'Nominal test hours reached in April; occupancy in line with the plan.', codexRef: 'RAP-CPX-SMC-2024-01-001', recordedByName: nameOf('dir_ig'), createdAt: at('2025-08-07') },
+    { capexId, milestone: 12, heldOn: '2026-02-12', conclusion: 'above', summary: 'Year 1 recharges 8 % above the plan; energy use slightly above it.', codexRef: 'RAP-CPX-SMC-2024-01-002', realNpvKeur: 279, realIrrPct: 12.5, recordedByName: nameOf('dir_ig'), createdAt: at('2026-02-12') },
+  ]);
+  await tx.insert(reviews).values([
+    { capexId, number: 1, kind: 'copil_projet' as const, heldOn: '2024-10-17', phase: 'execution', attendees: 'Sponsor, project lead, controller', summary: 'Hall structure finished; chambers delivered in December.', recordedByName: lead },
+    { capexId, number: 2, kind: 'copil_projet' as const, heldOn: '2025-04-24', phase: 'demarrage', attendees: 'Sponsor, project lead, controller', summary: 'Nominal test hours reached; G3 dossier prepared for September.', recordedByName: lead },
+  ]);
+  const rex = (number: number, phase: string, category: string, title: string, text: string, published: string) => ({ capexId, number, phase, category, title, text, authorName: lead, publishedAt: at(published) });
+  await tx.insert(rexEntries).values([
+    rex(1, 'cadrage', 'organisation', 'Ask the laboratory users for their test plan before the E50', 'The chamber sizes changed after the G1 because the users were consulted late.', '2024-03-20'),
+    rex(2, 'avant_projet', 'supplier', 'Compare two chamber suppliers on their service on site', 'The cheaper offer had no technician within 500 km; the second one was retained.', '2024-06-25'),
+    rex(3, 'execution', 'technical', 'Size the air handling for the chambers’ heat release', 'The first air handling study ignored the chambers’ heat: one more unit was added.', '2025-01-30'),
+    rex(4, 'demarrage', 'organisation', 'Plan the users’ training before the start of commissioning', 'Two weeks of tests were lost while the users learned the new chambers.', '2025-09-30'),
+  ]);
+  await tx.insert(capexActions).values({ capexId, number: 1, title: 'Train the laboratory users on the new chambers', source: 'rampup' as const, sourceRef: null, ownerUserId: idOf('smc_lead'), dueOn: '2025-03-14', status: 'done' as const, closedOn: '2025-03-12', createdByName: lead });
+}
+
+/** SMC's ideas and envelope (AR-051, AR-040): the next investments of the partner subsidiary after its test hall. */
+export async function seedSmcPortfolio(tx: Tx, idOf: (k: string) => string, nameOf: (k: string) => string) {
+  const at9 = (iso: string) => new Date(`${iso}T09:00:00Z`);
+  const i = (number: number, by: string, title: string, stake: string, sizeKeur: number | null, investmentType: InvestmentType | null, created: string) =>
+    ({ subsidiaryCode: 'SMC', number, title, stake, sizeKeur, investmentType, proposedByName: nameOf(by), proposedByUserId: idOf(by), createdAt: at9(created), updatedAt: at9(created) });
+  await tx.insert(ideas).values([
+    { ...i(1, 'smc_lead', 'Second environmental test hall', 'The test hall is booked at 90 % in 2026; R&D projects wait for chamber slots.', 1800, 'extension', '2026-09-08'), status: 'qualified' as const, decidedByName: nameOf('smc_sponsor'), decidedAt: at9('2026-09-29'), decisionNote: 'Size it on the 2027–2029 R&D test plan' },
+    i(2, 'smc_controller', 'Heat recovery on the chambers’ air handling', 'The chambers’ heat is released outside; recovering it would heat the offices.', 240, 'other', '2026-10-21'),
+  ]).onConflictDoNothing();
+  await tx.insert(envelopes).values({ fiscalYear: 2027, zoneCode: null, subsidiaryCode: 'SMC', category: 'all' as const, amountKeur: 2_000, note: 'SMC plan 2027', createdByName: nameOf('group_cfo') }).onConflictDoNothing();
 }

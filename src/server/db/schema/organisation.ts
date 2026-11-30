@@ -51,9 +51,12 @@ export const sites = arche.table('sites', {
   /** WGS 84 decimal degrees, for the CAPEX map (Matrix M-11 to come: then a copy of matrix.pub_sites). */
   latitude: doublePrecision('latitude'),
   longitude: doublePrecision('longitude'),
+  /** The site's code in Matrix's referential (matrix.pub_sites.code, D14 / D21): the key of the mirror to come; null until known. */
+  matrixCode: text('matrix_code').unique('sites_matrix_code_uq'),
   ...timestamps,
 }, (t) => [
   unique('sites_subsidiary_name_uq').on(t.subsidiaryCode, t.name),
+  shaped('sites_matrix_code_shape', t.matrixCode, '^[a-z][a-z0-9_]{1,31}$'),
   filled('sites_name_filled', t.name),
   shaped('sites_country_shape', t.countryIso2, COUNTRY_RE),
   within('sites_latitude_range', t.latitude, -90, 90),
