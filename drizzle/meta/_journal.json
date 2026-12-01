@@ -274,6 +274,13 @@
       "when": 1796032395533,
       "tag": "0038_sites_matrix_code",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796141286115,
+      "tag": "0039_frozen_dossier_versions",
+      "breakpoints": true
     }
   ]
 }

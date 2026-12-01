@@ -21,7 +21,7 @@ added read-only to a session (never modified); requests to them go in `docs/DEMA
   `src/features/capex/actions.ts` (each re-reads the CAPEX through the visibility filter inside its transaction), reads
   `src/server/dal/cycle.ts`, view `pub_capex`.
 - **Delivery 3 (living dossiers, circuits, MoC) is done** (`docs/DELIVERY-3.md`): dossiers `src/domain/dossiers.ts` (frozen
-  version = immutable, SHA-256 of the canonical content), circuits `src/domain/circuits.ts` (gate decisions only through the
+  version = immutable, also in the database: trigger of migration 0039, SHA-256 of the canonical content), circuits `src/domain/circuits.ts` (gate decisions only through the
   deciding step; `src/server/cycle/gate-decision.ts`), signatures append-only (trigger), delegation `src/domain/delegation.ts`,
   BP `src/domain/bp.ts`, "My approvals" `src/server/dal/approvals.ts`, Codex connector `src/server/integrations/codex/`
   (simulated catalogue in the demo data set); deposit in Codex `src/server/integrations/codex/deposit.ts` (CX-03,
