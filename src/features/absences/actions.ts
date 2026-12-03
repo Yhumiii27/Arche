@@ -12,6 +12,7 @@ import { absences } from '@/server/db/schema';
 import { fieldsOf, type ActionResult } from '@/server/capex/write';
 import { getUserAccount } from '@/server/dal/users';
 import { getViewer } from '@/server/session';
+import { rebuildPublishedTasks } from '@/server/tasks/projection';
 
 export async function declareAbsenceAction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const v = await getViewer();
@@ -30,6 +31,8 @@ export async function declareAbsenceAction(_prev: ActionResult | null, fd: FormD
       actorName: v.name, actorUserId: v.userId, actorRole: v.role, objectRef: v.name, area: 'Absences', entityType: 'absence', entityId: a.id,
       change: `absence from ${ch.value.fromOn} to ${ch.value.toOn}, delegate ${delegate!.displayName}`, after: { ...ch.value },
     });
+    // A delegate stands in from today: the published tasks follow (contract taches-v1).
+    await rebuildPublishedTasks(tx);
   });
   revalidatePath('/my/approvals');
   return { ok: true };
@@ -44,6 +47,7 @@ export async function endAbsenceAction(id: string): Promise<ActionResult> {
   await db.transaction(async (tx) => {
     await tx.update(absences).set({ cancelledAt: new Date() }).where(eq(absences.id, a.id));
     await writeAudit(tx, { actorName: v.name, actorUserId: v.userId, actorRole: v.role, objectRef: v.name, area: 'Absences', entityType: 'absence', entityId: a.id, change: `absence from ${a.fromOn} to ${a.toOn} ended` });
+    await rebuildPublishedTasks(tx);
   });
   revalidatePath('/my/approvals');
   return { ok: true };

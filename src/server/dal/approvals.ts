@@ -12,6 +12,7 @@ import { DECIDER_ROLE_OF, type DeciderLevel } from '@/domain/delegation';
 import { getDb } from '@/server/db/client';
 import { budgetVersions, capex, capexMembers, changes, circuitSteps, gates, postAudits } from '@/server/db/schema';
 import { postAuditsOf } from '@/domain/benefits';
+import type { DB, Tx } from '@/server/db/types';
 import type { Viewer } from '@/server/viewer';
 import { businessToday } from '@/server/clock';
 import { standInFor, standInsOf } from './absences';
@@ -19,13 +20,26 @@ import { visibleCapex } from './capex';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-export async function approvalsOf(v: Viewer): Promise<ApprovalItem[]> {
-  const seen = await visibleCapex(v);
+/** Awaits Drizzle's lazy queries one after the other (a transaction's single connection takes one query at a time). */
+async function inTurn<T extends readonly unknown[]>(qs: T): Promise<{ -readonly [K in keyof T]: Awaited<T[K]> }> {
+  const out: unknown[] = [];
+  for (const q of qs) out.push(await q);
+  return out as { -readonly [K in keyof T]: Awaited<T[K]> };
+}
+
+/**
+ * `opts.q`: read in that transaction (the projection of the published tasks, src/server/tasks/projection.ts); `opts.only`: the
+ * CAPEX ids the projection rewrites.
+ */
+export async function approvalsOf(v: Viewer, opts: { q?: DB | Tx; only?: readonly string[] } = {}): Promise<ApprovalItem[]> {
+  if (opts.only && !opts.only.length) return [];
+  const seen = await visibleCapex(v, opts.q, opts.only);
   if (!seen.length) return [];
-  const db = await getDb();
+  const db = opts.q ?? (await getDb());
   const ids = seen.map((c) => c.id);
   const byId = new Map(seen.map((c) => [c.id, c]));
-  const [rows, steps, members, versions, chs] = await Promise.all([
+  // In a transaction (one connection) the reads run one after the other; on the pool, in parallel.
+  const [rows, steps, members, versions, chs] = await (opts.q ? inTurn : Promise.all.bind(Promise))([
     db.select({ id: capex.id, code: capex.code, subsidiaryCode: capex.subsidiaryCode, status: capex.status, typologyProposed: capex.typologyProposed, updatedAt: capex.updatedAt }).from(capex).where(inArray(capex.id, ids)),
     db.select({ s: circuitSteps, gateCode: gates.code, session: gates.session, capexId: gates.capexId })
       .from(circuitSteps).innerJoin(gates, eq(gates.id, circuitSteps.gateId))
@@ -45,7 +59,8 @@ export async function approvalsOf(v: Viewer): Promise<ApprovalItem[]> {
     const standIn = own ? null : standInFor(x.s, c, standIns);
     if (!own && !standIn) continue;
     items.push({
-      ...(standIn ? { onBehalfOf: standIn.person.displayName } : {}),
+      ...(standIn ? { onBehalfOf: standIn.person.displayName, onBehalfOfUserId: standIn.person.userId } : {}),
+      key: `step:${x.s.id}`, version: String(x.s.rowVersion),
       kind: 'step', capexCode: c.code, title: x.s.label, detail: `${x.gateCode} · session ${x.session}`, subject: byId.get(c.id)!.title, since: x.s.openedOn ?? iso(x.s.createdAt), due: x.s.dueOn,
       href: screenHref('capex-gates', { code: c.code }),
     });
@@ -53,11 +68,11 @@ export async function approvalsOf(v: Viewer): Promise<ApprovalItem[]> {
   for (const b of versions) {
     const c = facts.get(b.capexId)!;
     if (!validatorsOf(b.estimateClass).some((r) => v.role === r && holdsOn(v.assignments, r, c))) continue;
-    items.push({ kind: 'budget', capexCode: c.code, title: 'Budget version to validate', detail: `V${b.number} · ${b.estimateClass}`, subject: byId.get(c.id)!.title, since: iso(b.submittedAt ?? b.updatedAt), due: null, href: screenHref('capex-budget', { code: c.code }) });
+    items.push({ key: `budget:${b.id}`, version: String(b.rowVersion), kind: 'budget', capexCode: c.code, title: 'Budget version to validate', detail: `V${b.number} · ${b.estimateClass}`, subject: byId.get(c.id)!.title, since: iso(b.submittedAt ?? b.updatedAt), due: null, href: screenHref('capex-budget', { code: c.code }) });
   }
   for (const c of rows) {
     if (c.typologyProposed && v.role === 'dir_ig' && holdsOn(v.assignments, 'dir_ig', c) && c.status === 'active')
-      items.push({ kind: 'typology', capexCode: c.code, title: 'Typology to confirm', detail: `${c.typologyProposed}`, subject: byId.get(c.id)!.title, since: iso(c.updatedAt), due: null, href: screenHref('capex-governance', { code: c.code }) });
+      items.push({ key: `typology:${c.code}`, version: c.updatedAt.toISOString(), kind: 'typology', capexCode: c.code, title: 'Typology to confirm', detail: `${c.typologyProposed}`, subject: byId.get(c.id)!.title, since: iso(c.updatedAt), due: null, href: screenHref('capex-governance', { code: c.code }) });
   }
   // Post-audits that fell due (AR-046), for the group industrial director.
   if (v.role === 'dir_ig') {
@@ -68,14 +83,14 @@ export async function approvalsOf(v: Viewer): Promise<ApprovalItem[]> {
       const c = facts.get(x.id)!;
       if (!holdsOn(v.assignments, 'dir_ig', c) || (c.status !== 'active' && c.status !== 'closed')) continue;
       for (const a of postAuditsOf(x.mesStartedOn, held.filter((h) => h.capexId === x.id), today).filter((a) => a.state === 'due' || a.state === 'late'))
-        items.push({ kind: 'post_audit', capexCode: c.code, title: 'Post-audit to hold', detail: `M+${a.milestone}`, subject: byId.get(c.id)!.title, since: a.dueOn, due: a.dueOn, href: screenHref('capex-benefits', { code: c.code }) });
+        items.push({ key: `post_audit:${c.code}:M${a.milestone}`, version: a.dueOn, kind: 'post_audit', capexCode: c.code, title: 'Post-audit to hold', detail: `M+${a.milestone}`, subject: byId.get(c.id)!.title, since: a.dueOn, due: a.dueOn, href: screenHref('capex-benefits', { code: c.code }) });
     }
   }
   for (const ch of chs) {
     const c = facts.get(ch.capexId)!;
     const role = DECIDER_ROLE_OF[ch.requiredDecider as DeciderLevel];
     if (v.role !== role || !holdsOn(v.assignments, role, c)) continue;
-    items.push({ kind: 'change', capexCode: c.code, title: 'Change to decide', detail: `MOC-${String(ch.number).padStart(2, '0')}`, subject: ch.title, since: iso(ch.createdAt), due: null, href: screenHref('capex-changes', { code: c.code }) });
+    items.push({ key: `change:${ch.id}`, version: ch.updatedAt.toISOString(), kind: 'change', capexCode: c.code, title: 'Change to decide', detail: `MOC-${String(ch.number).padStart(2, '0')}`, subject: ch.title, since: iso(ch.createdAt), due: null, href: screenHref('capex-changes', { code: c.code }) });
   }
   return sortInbox(items);
 }

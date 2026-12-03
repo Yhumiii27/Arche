@@ -281,6 +281,13 @@
       "when": 1796141286115,
       "tag": "0039_frozen_dossier_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796289922799,
+      "tag": "0040_published_tasks",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import type { Tx } from '@/server/db/types';
 import { capexForViewer } from '@/server/dal/capex';
 import { capexRow } from '@/server/dal/cycle';
 import { getViewer, type Viewer } from '@/server/session';
+import { rebuildPublishedTasks } from '@/server/tasks/projection';
 
 /** `requestId`: an advanced signature request opened (AR-037); `redirect`: where the browser goes next (the provider). */
 export type ActionResult = { ok: true; code?: string; requestId?: string; redirect?: string } | { ok: false; error: string };
@@ -48,7 +49,10 @@ export async function onCapex(code: string, action: CapexAction | null, work: (t
     const c = await capexRow(tx, seen.id);
     if (!c) return NOT_FOUND;
     if (action && !canDo(action, v.role, v.assignments, c)) return REFUSED;
-    return work(tx, c, v, today);
+    const done = await work(tx, c, v, today);
+    // The tasks and approvals of this CAPEX published to the suite (contract taches-v1), in the same transaction.
+    if (done.ok) await rebuildPublishedTasks(tx, { capexIds: [c.id] });
+    return done;
   });
   if (r.ok) revalidateCapex(code);
   return r;

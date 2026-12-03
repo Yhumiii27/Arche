@@ -4,7 +4,8 @@ import 'server-only';
 // ARCHE_KEYSTONE=off), the weekly snapshot of every active CAPEX (taken daily, one row per week: the dashboards' trends), and
 // the business API's webhooks (AR-048: deliveries every minute, new alerts every hour) and the circuits' e-mail notifications
 // (AR-041: every 15 minutes), Sage's planned extractions (AR-047: every hour, when ARCHE_SAGE_DIR is set), the advanced
-// signatures under way at Yousign (AR-037: every 10 minutes), Vigie's process safety studies (AR-033: every 15 minutes).
+// signatures under way at Yousign (AR-037: every 10 minutes), Vigie's process safety studies (AR-033: every 15 minutes), and the
+// projection of the tasks and approvals published to the suite (contract taches-v1 of Norma: every 15 minutes, the due dates).
 import path from 'node:path';
 import { backupSchema } from '@/server/backup';
 import { getConfig } from '@/server/config';
@@ -19,6 +20,7 @@ import { planNotices } from '@/server/notify/plan';
 import { importSageFolder } from '@/server/integrations/sage/folder';
 import { refreshSignatureRequests } from '@/server/signature/status';
 import { syncVigie } from '@/server/integrations/vigie/sync';
+import { rebuildPublishedTasks } from '@/server/tasks/projection';
 import { declareArcheSchema } from '@/server/integrations/matrix';
 import { matrixDeclarationEnabled } from '@/server/integrations/matrix/declare-schema';
 import type { PostgresHandle } from '@/server/db/postgres';
@@ -112,6 +114,15 @@ export function archeJobs(h: PostgresHandle): Job[] {
       async run() {
         const r = await syncVigie(h.db);
         return `${r.source}: ${r.rows} stud(ies), ${r.milestones} milestone(s) written${r.error ? ` — ${r.error}` : ''}`;
+      },
+    },
+    {
+      // The tasks and approvals published to the suite (contract taches-v1, view arche.pub_taches applied by Matrix).
+      name: 'tasks-projection',
+      everyMin: 15,
+      enabled: !!cfg.database,
+      async run() {
+        return `${await h.db.transaction((tx) => rebuildPublishedTasks(tx))} open task row(s)`;
       },
     },
     {

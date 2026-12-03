@@ -277,6 +277,35 @@ figurent.
 `0014_share_rampup_rex`) : `ref_source` (`rex_entries.id`), `capex_code`, `projet_code` (null), `categorie`, `titre`, `texte`,
 `phase`, `publie_le`, `auteur`. Gardée telle quelle (contrat `pub_`) ; plus de nouveau lecteur.
 
+**`pub_taches`** (proposée le 3 déc. 2026, à appliquer par Matrix) — lecteur : `matrix_app` (réunion `matrix.pub_taches`).
+Contrat commun « tâches et approbations » v1 de Norma 2.4 (`norma/contrats/taches-v1.md`, décision du propriétaire du 27 nov.
+2026, TA-1 à TA-16) : les 24 colonnes du contrat, dans son ordre. Requête de référence `PUB_TACHES` de
+`src/server/publications/definitions.ts` (testée par `definitions.test.ts` avec `rowProblems` de la charte) ; aucune migration
+ne crée la vue (M-18). Elle lit la projection `arche.published_tasks` (migration `0040_published_tasks`), réécrite par
+`src/server/tasks/projection.ts` d'après les règles de routage existantes d'Arche, sans règle nouvelle : dans la transaction
+de chaque écriture d'un CAPEX (`onCapex`), des absences et des droits des comptes, et par la tâche `tasks-projection` toutes
+les 15 minutes. Une ligne par tâche et par destinataire :
+
+| `type` | `nature` | Source | Destinataires |
+| --- | --- | --- | --- |
+| `step` | approbation | étape ouverte d'un circuit de jalon | ceux qui peuvent agir sur l'étape (« Mes approbations »), et le suppléant d'un absent (`pour_le_compte_de`) |
+| `budget` | approbation | version de budget soumise | les valideurs de sa classe d'estimation |
+| `typology` | approbation | typologie proposée à confirmer | le directeur industriel groupe |
+| `change` | approbation | modification (MoC) soumise | le décideur de son niveau de délégation |
+| `post_audit` | tâche | post-audit échu (M+6, M+12, M+24) | le directeur industriel groupe |
+| `action` | tâche | action ouverte du plan d'actions d'un CAPEX | son responsable (« Mes actions » de l'accueil) |
+
+`personne_id` est l'identifiant Clavis du destinataire (`users.entra_object_id`, posé à sa première connexion par Clavis) :
+seuls les destinataires connus de Clavis sont publiés. `objet_ref` = code CAPEX ; `titre` = libellé de l'étape ou de
+l'élément en français, ses codes (« G1 · session 1 », « V2 · E10 », « MOC-03 », « A-04 ») et le titre saisi ; `filiale` = code
+de la filiale ; `site` = code Matrix du site du CAPEX ; `projet` nul ; `priorite` `normale` ; `actions` = `{ouvrir}` et
+`decision_a_distance` faux (phase 1 : la décision se prend dans Arche par `lien`, qui pointe la page du CAPEX, origine
+`ARCHE_PUBLIC_URL`) ; `sensible` faux (aucune donnée de santé ni personnelle sensible dans Arche) ; `version` = `row_version`
+de l'étape ou de la version de budget, sinon l'instant de la dernière modification. Une tâche close reste 30 jours (`faite`,
+avec `resultat` `approuvee` / `refusee` d'après l'issue de l'étape, la validation du budget, la décision de la modification ;
+`annulee` pour une étape annulée, un budget renvoyé, une action annulée), puis est retirée ; une tâche passée à quelqu'un
+d'autre est retirée de l'ancien destinataire.
+
 ## 4. API métier et webhooks (AR-048)
 
 Pour les outils qui ne lisent pas le serveur commun (Power BI, un connecteur Sage, un script) : API `/api/v2/` (`/api/v1/`

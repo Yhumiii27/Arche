@@ -17,6 +17,7 @@ import { capex, delegationMatrices, exchangeRates, lifecycleModels, referenceRev
 import { syncKeystone } from '@/server/integrations/keystone/mirror';
 import { syncVigie } from '@/server/integrations/vigie/sync';
 import { getViewer, type Viewer } from '@/server/session';
+import { rebuildPublishedTasks } from '@/server/tasks/projection';
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -60,6 +61,7 @@ export async function setUserActiveAction(userId: string, active: boolean): Prom
     if (u.active === active) return { ok: true };
     await tx.update(users).set({ active, updatedAt: new Date() }).where(eq(users.id, userId));
     await writeAudit(tx, audit(v, `User ${u.email}`, active ? 'account reactivated' : 'account deactivated', { entityType: 'user', entityId: u.id }));
+    await rebuildPublishedTasks(tx);
     return { ok: true };
   });
   if (r.ok) revalidatePath('/admin/users');
@@ -82,6 +84,7 @@ export async function addRoleAction(_prev: ActionResult | null, fd: FormData): P
     if (!c.ok) return c;
     const [a] = await tx.insert(roleAssignments).values({ userId, ...c.value, createdByName: v.name }).returning({ id: roleAssignments.id });
     await writeAudit(tx, audit(v, `User ${u.email}`, `role added: ${c.value.role}${c.value.scopeRef ? ` · ${c.value.scopeRef}` : ''}`, { entityType: 'role_assignment', entityId: a.id, after: { ...c.value } }));
+    await rebuildPublishedTasks(tx);
     return { ok: true };
   });
   if (r.ok) revalidatePath('/admin/users');
@@ -101,6 +104,7 @@ export async function removeRoleAction(assignmentId: string): Promise<ActionResu
     const [u] = await tx.select({ email: users.email }).from(users).where(eq(users.id, a.userId));
     await tx.delete(roleAssignments).where(eq(roleAssignments.id, assignmentId));
     await writeAudit(tx, audit(v, `User ${u.email}`, `role removed: ${a.role}${a.scopeRef ? ` · ${a.scopeRef}` : ''}`, { entityType: 'role_assignment', entityId: a.id, before: { role: a.role, scopeKind: a.scopeKind, scopeRef: a.scopeRef } }));
+    await rebuildPublishedTasks(tx);
     return { ok: true };
   });
   if (r.ok) revalidatePath('/admin/users');

@@ -15,3 +15,4 @@ export * from './notify';
 export * from './designer';
 export * from './ideas';
 export * from './sage';
+export * from './tasks';

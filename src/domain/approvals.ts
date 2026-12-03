@@ -24,6 +24,12 @@ export interface ApprovalItem {
   href: string;
   /** The absent person the viewer stands in for (AR-041), as typed. */
   onBehalfOf?: string;
+  /** Their account (the published task's `pour_le_compte_de`, contract taches-v1). */
+  onBehalfOfUserId?: string;
+  /** Stable key of the item in Arche (`step:<id>`, `budget:<id>`, `typology:<CAPEX>`, `change:<id>`, `post_audit:<CAPEX>:M<n>`). */
+  key?: string;
+  /** Version of the object the decision is taken on (row version, or the instant of its last change). */
+  version?: string;
 }
 
 export interface InboxFigures {
