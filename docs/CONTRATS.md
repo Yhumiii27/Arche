@@ -295,8 +295,12 @@ les 15 minutes. Une ligne par tâche et par destinataire :
 | `post_audit` | tâche | post-audit échu (M+6, M+12, M+24) | le directeur industriel groupe |
 | `action` | tâche | action ouverte du plan d'actions d'un CAPEX | son responsable (« Mes actions » de l'accueil) |
 
-`personne_id` est l'identifiant Clavis du destinataire (`users.entra_object_id`, posé à sa première connexion par Clavis) :
-seuls les destinataires connus de Clavis sont publiés. `objet_ref` = code CAPEX ; `titre` = libellé de l'étape ou de
+`personne_id` est l'identifiant Clavis du destinataire, recopié dans la projection (`published_tasks.person_oid`, d'après
+`users.entra_object_id` posé à sa première connexion par Clavis ; `pour_le_compte_de` = `on_behalf_oid`) : seuls les
+destinataires connus de Clavis sont publiés. La vue ne lit que `arche.published_tasks` (site et filiale y sont recopiés aussi,
+`site_code`, `subsidiary_code` ; migration `0041_published_tasks_clavis_oid`, 3 déc. 2026) : Matrix déclare
+`users.entra_object_id` colonne sensible et refuse une publication qui la lit. Une première connexion par Clavis est publiée à
+la réécriture suivante de la projection (au plus 15 minutes). `objet_ref` = code CAPEX ; `titre` = libellé de l'étape ou de
 l'élément en français, ses codes (« G1 · session 1 », « V2 · E10 », « MOC-03 », « A-04 ») et le titre saisi ; `filiale` = code
 de la filiale ; `site` = code Matrix du site du CAPEX ; `projet` nul ; `priorite` `normale` ; `actions` = `{ouvrir}` et
 `decision_a_distance` faux (phase 1 : la décision se prend dans Arche par `lien`, qui pointe la page du CAPEX, origine
