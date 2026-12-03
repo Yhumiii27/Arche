@@ -5,6 +5,7 @@ import { and, asc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { capexVisibility, type CapexVisibility } from '@/domain/rights';
 import { getDb } from '@/server/db/client';
 import { capex, sites, subsidiaries, users, zones } from '@/server/db/schema';
+import type { DB, Tx } from '@/server/db/types';
 import type { Viewer } from '@/server/viewer';
 import { businessToday } from '@/server/clock';
 import { standInCapexIds } from './absences';
@@ -51,8 +52,8 @@ export interface CapexRow {
   subsidiaryCountry: string;
 }
 
-async function selectCapex(viewer: Viewer, extra?: SQL): Promise<CapexRow[]> {
-  const db = await getDb();
+async function selectCapex(viewer: Viewer, extra?: SQL, q?: DB | Tx): Promise<CapexRow[]> {
+  const db = q ?? (await getDb());
   const own = visibilityCondition(capexVisibility(viewer.role, viewer.assignments));
   // A delegate also reads the CAPEX where an absent person's step waits on them (AR-041).
   const standIn = own ? await standInCapexIds(db, viewer.userId, await businessToday(db)) : [];
@@ -74,9 +75,9 @@ async function selectCapex(viewer: Viewer, extra?: SQL): Promise<CapexRow[]> {
     .orderBy(asc(capex.code));
 }
 
-/** The CAPEX the viewer sees, by code. */
-export function visibleCapex(viewer: Viewer): Promise<CapexRow[]> {
-  return selectCapex(viewer);
+/** The CAPEX the viewer sees, by code (`q`: read in that transaction; `only`: restricted to these CAPEX ids). */
+export function visibleCapex(viewer: Viewer, q?: DB | Tx, only?: readonly string[]): Promise<CapexRow[]> {
+  return selectCapex(viewer, only ? inArray(capex.id, [...only]) : undefined, q);
 }
 
 /** One CAPEX, or null when it does not exist or is outside the viewer's visibility. */

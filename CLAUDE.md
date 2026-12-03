@@ -136,6 +136,10 @@ added read-only to a session (never modified); requests to them go in `docs/DEMA
   three countries, sites with their Matrix code `sites.matrix_code`, the whole cycle down to the closed CPX-SMC-2024-01 with its
   post-audits, the group's delegation matrix, the survey of the existing process `kpi_baselines`); `db:demo-topup` adds it to an
   existing demo server. Never a real person, company or project name in it.
+- **Tasks published to the suite (contract taches-v1, Norma 2.4; `docs/CONTRATS.md` § 3)**: projection `published_tasks`
+  rewritten from `approvalsOf` and the open actions by `src/server/tasks/projection.ts` (in `onCapex`, absences and account
+  rights transactions; job `tasks-projection` every 15 min); reference query `pub_taches` in `src/server/publications/definitions.ts`
+  (Matrix applies the view: draft M-21 in `docs/DEMANDES-MATRIX.md`).
 - **Owner's answers**: questionnaire "Décisions Arche", https://claude.ai/artifact/B2xm3cfZvTvXfRE6TinNNe — read its database
   (ArtifactData, collection `answers`, one document per question id: `choice` = default | altN | other | discuss, `note`)
   before each delivery and apply the answers to `docs/DECISIONS.md`; rebuild it with `npm run questionnaire:page`

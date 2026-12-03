@@ -74,6 +74,12 @@ export const RAMPUP_SOURCES = ['manual', 'import'] as const;
 export const REX_CATEGORIES = ['technical', 'schedule', 'cost', 'hse', 'organisation', 'supplier', 'regulatory', 'other'] as const;
 export const SAGE_SOURCES = ['upload', 'folder', 'demo'] as const;
 export const SAGE_LINE_KINDS = ['order', 'invoice', 'credit'] as const;
+/** Published tasks (contract taches-v1 of Norma, src/domain/published-tasks.ts). */
+export const TASK_TYPES = ['step', 'budget', 'typology', 'change', 'post_audit', 'action'] as const;
+export const TASK_NATURES = ['tache', 'approbation'] as const;
+export const TASK_STATES = ['a_faire', 'en_cours', 'en_attente', 'faite', 'annulee'] as const;
+export const TASK_RESULTS = ['approuvee', 'refusee'] as const;
+export const TASK_PRIORITIES = ['normale', 'haute'] as const;
 
 // ── Shapes ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** "2026-10". */

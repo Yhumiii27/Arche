@@ -158,6 +158,23 @@ le commentaire de `pub_besoins_machines` dans `0009_share_needs`, désormais pro
 déjà écrites des journaux en ajout seul (`audit_entries`, `signatures`), des versions de dossier figées et de la file des
 webhooks envoyés.
 
+## M-21 · Publication `arche.pub_taches` et lecture par `matrix_app` (contrat taches-v1, 3 déc. 2026) — **brouillon, non envoyé**
+
+À déposer dans le `REQUESTS.md` de Matrix après le « validé » du responsable produit. Décision du propriétaire du 27 nov. 2026
+(TA-1 à TA-16, Norma 2.4, `norma/contrats/taches-v1.md`) : chaque outil publie ses tâches et approbations ouvertes, Matrix les
+réunit dans `matrix.pub_taches`. Demande :
+
+1. **Publication** : définir et appliquer la vue `arche.pub_taches` d'après la requête de référence `PUB_TACHES` de
+   `src/server/publications/definitions.ts` d'Arche (24 colonnes du contrat, dans son ordre ; elle lit `arche.published_tasks`,
+   `arche.users`, `arche.capex`, `arche.sites` ; migration `0040_published_tasks`) ;
+2. **Lien** : lecteur `matrix_app`, objet `arche.pub_taches`, nature `lecture`, raison « réunion `matrix.pub_taches` des tâches et
+   approbations de la suite (contrat taches-v1) » ;
+3. l'ajouter à la réunion `matrix.pub_taches` (vue préparée `infra/postgres/partage/97-matrix-taches.sql`) ;
+4. pour « Mes tâches » / « Mes approbations » d'Arche (phase 1, plus tard) : lien `arche_app` → `matrix.pub_taches` (lecture).
+
+Sans elle, les tâches d'Arche restent visibles dans Arche seulement (« Mes approbations », « Mes actions ») et la réunion de
+Matrix affiche Arche « absente ». Rien ne change dans Arche : la projection est tenue dès la migration 0040.
+
 ## M-20 · Sites des filiales fictives dans le référentiel de démonstration (30 nov. 2026)
 
 **Envoyée le 30 nov. 2026** (« validé » du responsable produit du même jour) : entrée OUVERTE du `REQUESTS.md` de Matrix,

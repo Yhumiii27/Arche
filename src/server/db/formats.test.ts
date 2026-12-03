@@ -27,6 +27,8 @@ import { HS_LABEL, HS_STATUSES } from '@/domain/safety';
 import { SCENARIO_KINDS } from '@/domain/scenarios';
 import { MANUAL_CRITERIA, SCORING_CRITERIA } from '@/domain/scoring';
 import { REQUEST_STATUS_LABEL } from '@/domain/signature';
+import { TASK_NATURES, TASK_PRIORITIES, TASK_RESULTS, TASK_STATES, TASK_TYPE_LABEL, TASK_TYPES } from '@/domain/published-tasks';
+import { TASK_NATURES as NORMA_NATURES, TASK_STATES as NORMA_STATES } from '@norma/charte/ds/task-rules';
 import * as C from './schema/_checks';
 import './schema';
 
@@ -81,6 +83,14 @@ const SAME: [string, readonly unknown[], readonly unknown[]][] = [
   ['MANUAL_SCORING_CODES', C.MANUAL_SCORING_CODES, MANUAL_CRITERIA.map((c) => c.code)],
   ['SCENARIO_KINDS', C.SCENARIO_KINDS, SCENARIO_KINDS],
   ['REX_CATEGORIES', C.REX_CATEGORIES, REX_CATEGORIES],
+  ['TASK_TYPES', C.TASK_TYPES, TASK_TYPES],
+  ['TASK_TYPES (labels)', C.TASK_TYPES, keys(TASK_TYPE_LABEL)],
+  ['TASK_NATURES', C.TASK_NATURES, TASK_NATURES],
+  ['TASK_NATURES (Norma)', C.TASK_NATURES, NORMA_NATURES],
+  ['TASK_STATES', C.TASK_STATES, TASK_STATES],
+  ['TASK_STATES (Norma)', C.TASK_STATES, NORMA_STATES],
+  ['TASK_RESULTS', C.TASK_RESULTS, TASK_RESULTS],
+  ['TASK_PRIORITIES', C.TASK_PRIORITIES, TASK_PRIORITIES],
 ];
 
 describe('value lists of the CHECKs', () => {
