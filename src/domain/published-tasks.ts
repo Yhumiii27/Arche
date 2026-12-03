@@ -118,3 +118,13 @@ export function closingOf(
 
 /** True when a closed row is past the 30 days it stays published. */
 export const closedTooLong = (updatedAt: Date, now: Date) => now.getTime() - updatedAt.getTime() > CLOSED_KEPT_DAYS * 86_400_000;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The Clavis id copied into the projection (`person_oid`, `on_behalf_oid`) from an account's `users.entra_object_id` (set at
+ * its first sign-in through Clavis): only a uuid, in lower case; null otherwise (never signed in, or an id of another form).
+ * The publication reads this copy, never `users` (Matrix refuses a view that reads a sensitive column).
+ */
+export const clavisOid = (entraObjectId: string | null | undefined): string | null =>
+  entraObjectId && UUID_RE.test(entraObjectId) ? entraObjectId.toLowerCase() : null;

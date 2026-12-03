@@ -165,8 +165,9 @@ webhooks envoyés.
 réunit dans `matrix.pub_taches`. Demande :
 
 1. **Publication** : définir et appliquer la vue `arche.pub_taches` d'après la requête de référence `PUB_TACHES` de
-   `src/server/publications/definitions.ts` d'Arche (24 colonnes du contrat, dans son ordre ; elle lit `arche.published_tasks`,
-   `arche.users`, `arche.capex`, `arche.sites` ; migration `0040_published_tasks`) ;
+   `src/server/publications/definitions.ts` d'Arche (24 colonnes du contrat, dans son ordre ; elle ne lit que `arche.published_tasks`,
+   migrations `0040_published_tasks` et `0041_published_tasks_clavis_oid` : l'identifiant Clavis, le site et la filiale y sont
+   recopiés, la vue ne lit plus `arche.users.entra_object_id`, colonne sensible de `droits.colonnes_sensibles`) ;
 2. **Lien** : lecteur `matrix_app`, objet `arche.pub_taches`, nature `lecture`, raison « réunion `matrix.pub_taches` des tâches et
    approbations de la suite (contrat taches-v1) » ;
 3. l'ajouter à la réunion `matrix.pub_taches` (vue préparée `infra/postgres/partage/97-matrix-taches.sql`) ;

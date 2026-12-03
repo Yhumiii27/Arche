@@ -13,7 +13,7 @@ import { users } from './organisation';
 export const publishedTasks = arche.table('published_tasks', {
   /** `step:<id>`, `budget:<id>`, `typology:<CAPEX>`, `change:<id>`, `post_audit:<CAPEX>:M<n>`, `action:<id>`. */
   taskId: text('task_id').notNull(),
-  /** Recipient (their Clavis id is read from users.entra_object_id by the publication). */
+  /** Recipient (Arche account). */
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   /** The absent person the recipient stands in for (AR-041). */
   onBehalfOfUserId: uuid('on_behalf_of_user_id').references(() => users.id, { onDelete: 'cascade' }),
@@ -33,6 +33,17 @@ export const publishedTasks = arche.table('published_tasks', {
   version: text('version').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  /**
+   * The recipient's Clavis id, copied from users.entra_object_id when it is a uuid (`clavisOid`); null until their first
+   * sign-in through Clavis. The publication reads this copy only: users.entra_object_id is a sensitive column for Matrix.
+   */
+  personOid: uuid('person_oid'),
+  /** The Clavis id of the absent person (`on_behalf_of_user_id`), copied the same way. */
+  onBehalfOid: uuid('on_behalf_oid'),
+  /** The Matrix code of the CAPEX's site (sites.matrix_code), copied so that the publication reads this table only. */
+  siteCode: text('site_code'),
+  /** The CAPEX's subsidiary code, copied the same way. */
+  subsidiaryCode: text('subsidiary_code'),
 }, (t) => [
   primaryKey({ name: 'published_tasks_pk', columns: [t.taskId, t.userId] }),
   index('published_tasks_user_idx').on(t.userId),
@@ -53,4 +64,7 @@ export const publishedTasks = arche.table('published_tasks', {
   rule('published_tasks_actions_known', sql`${t.actions} <@ array['ouvrir', 'commenter', 'approuver', 'refuser', 'demarrer', 'suspendre', 'reprendre', 'terminer']::text[]`),
   shaped('published_tasks_link_absolute', t.link, '^https?://'),
   rule('published_tasks_dated', sql`${t.updatedAt} >= ${t.createdAt}`),
+  rule('published_tasks_on_behalf_oid_with_user', sql`${t.onBehalfOid} is null or ${t.onBehalfOfUserId} is not null`),
+  shaped('published_tasks_site_code_shape', t.siteCode, '^[a-z][a-z0-9_]{1,31}$'),
+  shaped('published_tasks_subsidiary_code_shape', t.subsidiaryCode, '^[A-Z]{3}$'),
 ]);

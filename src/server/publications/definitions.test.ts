@@ -41,6 +41,13 @@ const reviewStep = async () => {
 };
 
 describe('arche.pub_taches (contract taches-v1)', () => {
+  it('reads the projection only, never a sensitive table', () => {
+    const tables = [...PUB_TACHES.matchAll(/\b(?:FROM|JOIN)\s+([a-z_.]+)/gi)].map((m) => m[1]);
+    expect(tables).toEqual(['arche.published_tasks']);
+    expect(PUB_TACHES).not.toMatch(/entra_object_id|arche\.users/);
+  });
+
+
   it('publishes the approvals and actions of the recipients known to Clavis, in the contract’s columns', async () => {
     const open = await t.db.transaction((tx) => rebuildPublishedTasks(tx));
     expect(open).toBeGreaterThan(0);
@@ -50,6 +57,12 @@ describe('arche.pub_taches (contract taches-v1)', () => {
     expect(await pub()).toEqual([]);
     for (const [email, oid] of [['m.dufour', OID.marc], ['l.haddad', OID.leila], ['c.morel', OID.director]] as const)
       await t.db.update(users).set({ entraObjectId: oid }).where(eq(users.id, await userId(email)));
+    // The view reads the projection only: a first sign-in through Clavis is published once the projection is rewritten.
+    expect(await pub()).toEqual([]);
+    await t.db.transaction((tx) => rebuildPublishedTasks(tx));
+    const copied = await t.db.select().from(publishedTasks).where(eq(publishedTasks.userId, await userId('m.dufour')));
+    expect(copied.length).toBeGreaterThan(0);
+    expect(copied.every((x) => x.personOid === OID.marc && x.subsidiaryCode === x.objectRef.slice(4, 7))).toBe(true);
     const r = await t.handle.pool.query(PUB_TACHES);
     expect(r.fields.map((f) => f.name)).toEqual([...PUB_TACHES_COLUMNS]);
     const rows = r.rows.map((x) => ({ ...x, echeance: x.echeance && new Date(x.echeance).toISOString().slice(0, 10), maj_le: x.maj_le.toISOString(), cree_le: x.cree_le.toISOString() }));
