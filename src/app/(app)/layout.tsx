@@ -1,10 +1,13 @@
-// App shell: Norma 2.0's common shell (norma/charte/COQUE.md): 232 px sidebar | main, and up to 1024 px a top bar (menu
+// App shell: Norma 2.0's common shell (norma/charte/COQUE.md): 232 px sidebar | main (Norma 3.3: a floating glass panel, a rail
+// of icons expanded over the page on a hover that stops; the person's choice in the suite's cookie atrium-nav, read here so the
+// first render does not jump), and up to 1024 px a top bar (menu
 // button, tool name, language / display pair) opening the sidebar as a drawer. Demo mode: "View as" at the bottom of the
 // sidebar; Entra mode: the signed-in user's account menu instead. The badges of the common block (Norma 2.4) count the person's
 // open tasks and approvals in the whole suite (matrix.pub_taches and Arche's own), computed on each request.
 import { ClockProvider } from '@/components/app/clock';
 import { Sidebar } from '@/components/app/shell/sidebar';
 import { AppShell } from '@norma/charte/ds/AppShell';
+import { navPrefFromCookies } from '@norma/charte/ds/nav-mode';
 import { baseCounts } from '@norma/charte/ds/task-rules';
 import { allTasksOf } from '@/server/dal/tasks';
 import { ArcheTopBar } from '@/components/app/shell/topbar';
@@ -39,6 +42,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
     <ClockProvider today={today}>
       <ToastProvider>
         <AppShell
+          nav={navPrefFromCookies((n) => jar.get(n)?.value)}
           topbar={<ArcheTopBar prefs={<ArchePrefs lang={lang} theme={theme} />} />}
           sidebar={
           <Sidebar

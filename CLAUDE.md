@@ -111,9 +111,14 @@ added read-only to a session (never modified); requests to them go in `docs/DEMA
   `ARCHE_ACCESS_FROM_CLAVIS=on` the roles Clavis grants are read in `clavis.pub_acces` (shared server, granted by Matrix) at
   sign-in and on every request (`src/server/integrations/clavis/access.ts`, `grantedRolesFromClavisAccess`), never in the
   token; a group role applies at once, a scoped one through an Arche assignment (`effectiveAssignments`); a failed read refuses.
-- **Norma adopted (1.0.0 on 24 Nov 2026, copy now 3.1.0)**: `norma.config.json` (`arche`), copy `norma/` checked by `npm run norma:check` (CI),
+- **Norma adopted (1.0.0 on 24 Nov 2026, copy now 3.3.1)**: `norma.config.json` (`arche`), copy `norma/` checked by `npm run norma:check` (CI),
   Next.js 16.4.6; the Nocturne sheet is `norma/charte/nocturne.css` (alias `@norma/*`, dark and light themes), then
   `touch.css` and `coque.css`. Colours come from the variables only.
+- **Glass sidebar (Norma 3.3, `norma/charte/COQUE.md` § 2 ter; owner, 15 Dec 2026)**: > 1024 px the sidebar is a floating glass panel, a
+  rail of icons by default, expanded over the page when the mouse stops on it, folded when it leaves; a direct click on an icon
+  opens the page; the person's choice (pin button) is in the suite's cookie `atrium-nav`, read by `src/app/(app)/layout.tsx`
+  (`navPrefFromCookies`, passed to `AppShell`). The subsidiary and CAPEX switchers shrink to their icon in the rail
+  (`sidebar.module.css`); the French of the shell is Norma's `COQUE_FR` (`src/i18n/fr/index.ts`).
 - **Common shell (Norma 2.0, `norma/charte/COQUE.md`)**: `AppShell` + `ArcheTopBar` (menu button ≤ 1024 px) in `src/app/(app)/layout.tsx`,
   the sidebar rendered with the charter's `Sidebar` / `PageSearch` / `NavSection` (`src/components/app/shell/sidebar.tsx`),
   `PageHeader` wraps the charter's (crumbs without « Arche », `<h1>`, actions, then `ArchePrefs` = `PrefsStack`: FR | EN over
