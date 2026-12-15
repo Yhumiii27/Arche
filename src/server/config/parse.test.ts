@@ -97,6 +97,14 @@ describe('parseConfig', () => {
     expect(vars(parse({ ARCHE_SIGNATURE_PROVIDER: 'docusign' }).errors)).toEqual(['ARCHE_SIGNATURE_PROVIDER']);
   });
 
+  it('tasks of the whole suite (Norma 2.4): simulated with the demonstration data set, off with the production one', () => {
+    expect(parse({}).config.suiteTasks).toEqual({ mode: 'simulation' });
+    expect(parse({ ARCHE_SEED: 'production' }).config.suiteTasks).toEqual({ mode: 'off' });
+    expect(parse({ ARCHE_SEED: 'production', ARCHE_SUITE_TASKS: 'views' }).config.suiteTasks).toEqual({ mode: 'views' });
+    expect(vars(parse({ ARCHE_SEED: 'production', ARCHE_SUITE_TASKS: 'simulation' }).errors)).toContain('ARCHE_SUITE_TASKS');
+    expect(vars(parse({ ARCHE_SUITE_TASKS: 'yes' }).errors)).toEqual(['ARCHE_SUITE_TASKS']);
+  });
+
   it('redactUrl hides the password; every variable is known', () => {
     expect(redactUrl(DB)).toBe('postgres://arche_app:***@db:5432/atrium');
     expect(redactUrl('nope')).toBe('[invalid URL]');

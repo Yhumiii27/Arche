@@ -140,6 +140,15 @@ added read-only to a session (never modified); requests to them go in `docs/DEMA
   rewritten from `approvalsOf` and the open actions by `src/server/tasks/projection.ts` (in `onCapex`, absences and account
   rights transactions; job `tasks-projection` every 15 min); reference query `pub_taches` in `src/server/publications/definitions.ts`
   (Matrix applies the view: draft M-21 in `docs/DEMANDES-MATRIX.md`).
+- **Common block of the menus (Norma 2.4, `norma/charte/COQUE.md` § 2 bis, AR-N05)**: the charter's `BaseNav` right under the
+  ⌘K search — Home, My tasks `/my/tasks`, My approvals `/my/approvals`, My CAPEX `/my/capex`, Portfolio `/portfolio` (steering
+  profiles; no longer in the Group portfolio section) — with badges `baseCounts`; model `buildNav` / `baseNavOptions` of
+  `src/components/app/shell/nav-model.ts`. Rows: `allTasksOf` (`src/server/dal/tasks.ts`) = matrix.pub_taches read for the
+  person's Clavis id (`src/server/integrations/matrix/tasks.ts`, `ARCHE_SUITE_TASKS` off | simulation | views; default
+  simulation with the demo data set, off otherwise; never throws, banner « source unavailable ») + Arche's own rows (computed
+  now for the active role, plus the projection for the other roles), Arche's rows of Matrix dropped (`dedupe`). Pages with the
+  charter's `MyTasks` / `MyApprovals` (`src/features/tasks/`); Home keeps its typed content with a « To handle » box (the former
+  « My actions » are My tasks' view « This tool »).
 - **Owner's answers**: questionnaire "Décisions Arche", https://claude.ai/artifact/B2xm3cfZvTvXfRE6TinNNe — read its database
   (ArtifactData, collection `answers`, one document per question id: `choice` = default | altN | other | discuss, `note`)
   before each delivery and apply the answers to `docs/DECISIONS.md`; rebuild it with `npm run questionnaire:page`

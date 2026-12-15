@@ -4,13 +4,14 @@
 import type { RoleKey } from './roles';
 
 export type ScreenId =
-  | 'home' | 'approvals' | 'capex-list' | 'map' | 'portfolio' | 'copil' | 'rex' | 'kpi' | 'envelopes' | 'scenarios' | 'subsidiary-portfolio' | 'ideas' | 'sage' | 'capex-open'
+  | 'home' | 'tasks' | 'approvals' | 'my-capex' | 'capex-list' | 'map' | 'portfolio' | 'copil' | 'rex' | 'kpi' | 'envelopes' | 'scenarios' | 'subsidiary-portfolio' | 'ideas' | 'sage' | 'capex-open'
   | 'capex-overview' | 'capex-actions' | 'capex-gates' | 'capex-dossiers' | 'capex-budget' | 'capex-execution' | 'capex-changes' | 'capex-schedule' | 'capex-machines'
   | 'capex-pack' | 'capex-permits' | 'capex-safety' | 'capex-risks' | 'capex-governance' | 'capex-rampup' | 'capex-benefits' | 'capex-journal'
   | 'admin-org' | 'admin-users' | 'admin-model' | 'admin-delegation' | 'admin-designer' | 'admin-connectors' | 'admin-api';
 
 /** Sidebar sections (owner, 24 Oct 2026): group portfolio, subsidiary portfolio (subsidiary selector), steering of the
- * selected CAPEX (CAPEX switcher), administration. */
+ * selected CAPEX (CAPEX switcher), administration. `fixed`: the common block of the suite (Norma 2.4, COQUE.md § 2 bis: Home,
+ * My tasks, My approvals, then Arche's two entries My CAPEX and Portfolio), rendered by the charter's `BaseNav`. */
 export type Section = 'fixed' | 'group' | 'subsidiary' | 'capex' | 'admin';
 
 export interface ScreenDef {
@@ -33,9 +34,12 @@ const STEERING: readonly RoleKey[] = ['admin', 'ceo', 'dir_ig', 'group_cfo', 'gr
 
 export const SCREENS: readonly ScreenDef[] = [
   { id: 'home', path: '/', title: 'Home', section: 'fixed', roles: 'all', delivery: 'L1' },
+  { id: 'tasks', path: '/my/tasks', title: 'My tasks', section: 'fixed', roles: 'all', delivery: 'P' },
   { id: 'approvals', path: '/my/approvals', title: 'My approvals', section: 'fixed', roles: BUSINESS, delivery: 'L3' },
+  { id: 'my-capex', path: '/my/capex', title: 'My CAPEX', section: 'fixed', roles: BUSINESS, delivery: 'P' },
+  // « Portfolio » of the common block (Norma 2.4): the group portfolio, for the steering profiles only.
+  { id: 'portfolio', path: '/portfolio', title: 'Group portfolio', section: 'fixed', roles: STEERING, delivery: 'L5' },
   { id: 'map', path: '/map', title: 'CAPEX map', section: 'group', roles: STEERING, delivery: 'L4' },
-  { id: 'portfolio', path: '/portfolio', title: 'Group portfolio', section: 'group', roles: STEERING, delivery: 'L5' },
   { id: 'copil', path: '/copil', title: 'COPIL GPI', section: 'group', roles: ['admin', 'ceo', 'dir_ig', 'group_cfo', 'group_hse', 'copil_member', 'sponsor', 'project_lead'], delivery: 'L5' },
   { id: 'envelopes', path: '/envelopes', title: 'CAPEX envelopes', section: 'group', roles: ['admin', 'ceo', 'dir_ig', 'group_cfo', 'copil_member', 'zone_director', 'sponsor', 'controller'], delivery: 'L7' },
   { id: 'scenarios', path: '/scenarios', title: 'Portfolio scenarios', section: 'group', roles: ['admin', 'ceo', 'dir_ig', 'group_cfo', 'copil_member'], delivery: 'L7' },
