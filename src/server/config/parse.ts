@@ -61,6 +61,8 @@ export interface ArcheConfig {
   sageDir: string | null;
   /** Vigie connector (AR-033). */
   vigie: { mode: 'off' | 'simulation' | 'views' };
+  /** Tasks and approvals of the whole suite (Norma 2.4, contract taches-v1 § 4: matrix.pub_taches, ARCHE_SUITE_TASKS). */
+  suiteTasks: { mode: 'off' | 'simulation' | 'views' };
   /** Advanced signature of the G2 / AFE (AR-037). */
   signature: { provider: 'none' | 'simulation' | 'yousign'; yousignUrl: string; yousignKey: string | null };
   /** Secret values present in the environment: the logger masks them wherever they appear. */
@@ -165,6 +167,10 @@ const VARS = {
   // Vigie connector (AR-033): off, simulation (default; the demonstration data set only) or views (vigie.pub_etudes_securite;
   // not shared yet: simulated on the demonstration data set only).
   ARCHE_VIGIE: z.enum(['off', 'simulation', 'views'], { message: 'must be "off", "simulation" or "views"' }).optional(),
+  // Tasks and approvals of the whole suite for « My tasks » and « My approvals » (Norma 2.4): off, simulation (fictitious rows
+  // of the other tools; default with the demonstration data set) or views (matrix.pub_taches and pub_taches_sources, link
+  // `lecture` granted by Matrix). Default: simulation with ARCHE_SEED=demo, off otherwise.
+  ARCHE_SUITE_TASKS: z.enum(['off', 'simulation', 'views'], { message: 'must be "off", "simulation" or "views"' }).optional(),
   // Advanced electronic signature of the G2 / AFE (AR-037, C-7): none (default: simple signature as everywhere), simulation
   // (a page of Arche stands for the provider: demonstrations and tests) or yousign (ARCHE_YOUSIGN_API_KEY, ARCHE_PUBLIC_URL).
   ARCHE_SIGNATURE_PROVIDER: z.enum(['none', 'simulation', 'yousign'], { message: 'must be "none", "simulation" or "yousign"' }).optional(),
@@ -269,6 +275,12 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
     warnings.push({ variable: 'ARCHE_SIGNATURE_PROVIDER', message: 'is "simulation" with real users: the G2 signature is not an advanced electronic signature' });
   if (production && v.ARCHE_CLOCK?.kind === 'fixed')
     warnings.push({ variable: 'ARCHE_CLOCK', message: 'pins the business date in production: lateness, due dates and dated writes ignore the real date' });
+  const seedMode: SeedMode = v.ARCHE_SEED ?? 'demo';
+  let suiteTasks = v.ARCHE_SUITE_TASKS ?? (seedMode === 'demo' ? 'simulation' : 'off');
+  if (suiteTasks === 'simulation' && seedMode === 'production') {
+    errors.push({ variable: 'ARCHE_SUITE_TASKS', message: 'must not be "simulation" with ARCHE_SEED=production (the simulation serves fictitious rows)' });
+    suiteTasks = 'off';
+  }
   const secrets = [...SECRET_VARIABLES.map((n) => v[n] as string | undefined), urlPassword(v.DATABASE_URL), urlPassword(v.MATRIX_URL), urlPassword(v.CODEX_API_URL)].filter((s): s is string => !!s && s.length >= 4);
 
   return {
@@ -298,6 +310,7 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
       },
       sageDir: v.ARCHE_SAGE_DIR ? path.resolve(opts.cwd, v.ARCHE_SAGE_DIR) : null,
       vigie: { mode: v.ARCHE_VIGIE ?? 'simulation' },
+      suiteTasks: { mode: suiteTasks },
       signature: {
         provider: v.ARCHE_SIGNATURE_PROVIDER ?? 'none',
         yousignUrl: trimSlash(v.ARCHE_YOUSIGN_API_URL ?? 'https://api-sandbox.yousign.app/v3'),

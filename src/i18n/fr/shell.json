@@ -13,7 +13,7 @@
   "Whole group": "Tout le groupe",
   "Steering": "Pilotage",
   "Home": "Accueil",
-  "My approvals": "Mes validations",
+  "My approvals": "Mes approbations",
   "CAPEX register": "Registre des CAPEX",
   "Portfolio": "Portefeuille",
   "Lessons learned library": "Bibliothèque REX",
@@ -49,5 +49,15 @@
   "Dark display": "Affichage sombre",
   "Light display": "Affichage clair",
   "Close menu": "Fermer le menu",
-  "Skip to main content": "Aller au contenu principal"
+  "Skip to main content": "Aller au contenu principal",
+  "Whole suite": "Toute la suite",
+  "This tool": "Cet outil",
+  "Tasks of the other tools simulated (demonstration data set)": "Tâches des autres outils simulées (jeu de démonstration)",
+  "To handle": "À traiter",
+  "First tasks and approvals of the whole suite": "Premières tâches et approbations de toute la suite",
+  "Nothing to handle": "Rien à traiter",
+  "CAPEX I am named on": "CAPEX où je suis nommé",
+  "Sponsor, project lead or team member; CAPEX in progress": "Sponsor, chef de projet ou membre de l’équipe ; CAPEX en cours",
+  "alerts": "alertes",
+  "You are named on no CAPEX in progress.": "Vous n’êtes nommé sur aucun CAPEX en cours."
 }

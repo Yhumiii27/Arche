@@ -1,9 +1,12 @@
 // App shell: Norma 2.0's common shell (norma/charte/COQUE.md): 232 px sidebar | main, and up to 1024 px a top bar (menu
 // button, tool name, language / display pair) opening the sidebar as a drawer. Demo mode: "View as" at the bottom of the
-// sidebar; Entra mode: the signed-in user's account menu instead.
+// sidebar; Entra mode: the signed-in user's account menu instead. The badges of the common block (Norma 2.4) count the person's
+// open tasks and approvals in the whole suite (matrix.pub_taches and Arche's own), computed on each request.
 import { ClockProvider } from '@/components/app/clock';
 import { Sidebar } from '@/components/app/shell/sidebar';
 import { AppShell } from '@norma/charte/ds/AppShell';
+import { baseCounts } from '@norma/charte/ds/task-rules';
+import { allTasksOf } from '@/server/dal/tasks';
 import { ArcheTopBar } from '@/components/app/shell/topbar';
 import { ArchePrefs } from '@/components/app/shell/prefs';
 import { ToastProvider } from '@norma/charte/ds/Toast';
@@ -20,7 +23,7 @@ import { DEMO_PERSONAS, getI18n, getSubsidiaryCookie, getTheme, getViewer } from
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const [viewer, today, jar, { t, lang }] = await Promise.all([getViewer(), businessToday(), cookies(), getI18n()]);
-  const theme = await getTheme();
+  const [theme, tasks] = await Promise.all([getTheme(), allTasksOf(viewer, today)]);
   const capex = (await visibleCapex(viewer)).map((c) => ({
     code: c.code,
     title: dataText(c.title, lang),
@@ -47,6 +50,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
             folded={folded}
             subsidiaries={subs.options.map((o) => ({ code: o.code, name: dataText(o.name, lang) }))}
             subsidiary={subs.current}
+            counts={baseCounts(tasks.rows)}
           />
           }
         >

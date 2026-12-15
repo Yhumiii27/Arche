@@ -9,10 +9,12 @@
 
 | Id | Route | Écran | Contenu |
 |---|---|---|---|
-| `home` | `/` | Accueil | mes CAPEX, mes validations, alertes, prochains jalons |
-| `approvals` | `/my/approvals` | Mes validations | corbeille unifiée (05 §6) |
+| `home` | `/` | Accueil | accueil typé (Norma 2.4) : profil, alertes et prochains jalons des CAPEX suivis, encart « À traiter » vers Mes tâches, mes CAPEX |
+| `tasks` | `/my/tasks` | Mes tâches | tronc commun (Norma 2.4) : tâches et approbations de toute la suite (`matrix.pub_taches`) et celles d'Arche, en liste, kanban ou calendrier ; vue « Cet outil » (anciennes « Mes actions » de l'accueil) |
+| `approvals` | `/my/approvals` | Mes approbations | corbeille unifiée (05 §6), approbations de toute la suite (composant `MyApprovals` de la charte), absences, notifications |
+| `my-capex` | `/my/capex` | Mes CAPEX | CAPEX en cours où je suis nommé : phase, prochain jalon, budget et réalisé, alertes |
 | `capex-list` | `/capex` | Registre des CAPEX | liste filtrable (filiale, zone, phase, typologie, statut) ; « Nouveau CAPEX » |
-| `portfolio` | `/portfolio` | Portefeuille | tableau de bord groupe / zone / filiale (06 §5) |
+| `portfolio` | `/portfolio` | Portefeuille | tableau de bord groupe / zone / filiale (06 §5) ; entrée « Portefeuille » du tronc commun (profils de pilotage) |
 | `copil` | `/copil` | COPIL GPI | séances, dossiers soumis au G1, délai des 2 jours |
 | `rex` | `/rex` | Bibliothèque REX | REX capitalisés |
 | `capex-overview` | `/capex/[code]` | Synthèse du CAPEX | fiche, phase, prochain jalon, KPI |

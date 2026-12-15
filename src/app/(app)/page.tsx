@@ -1,6 +1,7 @@
-// Home (docs/spec/08): who I am in Arche — profile, scope —, my approvals, the rule-based alerts and the next gates of the
-// CAPEX I follow (mine: team, sponsor, lead; all of my scope for the central functions and the zone directors), and the CAPEX
-// I see.
+// Home (docs/spec/08; Arche's typed home of Norma 2.4, norma/charte/COQUE.md § 2 bis.2): who I am in Arche — profile, scope —,
+// the rule-based alerts and the next gates of the CAPEX I follow (mine: team, sponsor, lead; all of my scope for the central
+// functions and the zone directors), the « To handle » box (first open tasks and approvals of the whole suite, linking to My
+// tasks — the former « My actions » are there, view « This tool ») and the CAPEX I see.
 import Link from 'next/link';
 import { KpiGrid, KpiTile } from '@/components/app/Kpi';
 import { SectionCard } from '@/components/app/SectionCard';
@@ -15,10 +16,11 @@ import { GATE_LABEL } from '@/domain/lifecycle';
 import { alertDetail } from '@/features/governance/alert-detail';
 import { dataText } from '@/i18n/data-text';
 import { fmtDate } from '@/lib/format';
-import { approvalsOf } from '@/server/dal/approvals';
-import { myActions } from '@/server/dal/actions';
-import { isLate } from '@/domain/actions';
-import { refOf } from '@/domain/capex';
+import { ArrowRight } from '@phosphor-icons/react/dist/ssr';
+import { ButtonLink } from '@norma/charte/ds/Button';
+import { baseCounts, isLate, isOpen, sortTasks } from '@norma/charte/ds/task-rules';
+import { Callout } from '@/components/app/Callout';
+import { allTasksOf } from '@/server/dal/tasks';
 import { businessToday } from '@/server/clock';
 import { visibleCapex } from '@/server/dal/capex';
 import { alertsForViewer, followedBy } from '@/server/dal/governance';
@@ -31,11 +33,14 @@ export default async function HomePage() {
   const capex = await visibleCapex(viewer);
   const broad = viewer.role === 'ceo' || viewer.role === 'zone_director' || CROSS_VIEW_ROLES.includes(viewer.role);
   const followed = canSee(viewer.role, 'capex-overview') ? await alertsForViewer(viewer, followedBy(viewer)) : { alerts: [], rows: [] };
-  const approvals = canSee(viewer.role, 'approvals') ? await approvalsOf(viewer) : [];
   const scopes = viewer.assignments.filter((a) => a.role === viewer.role).map((a) => a.scopeRef ?? t('Whole group'));
   const gates = followed.rows.filter((r) => r.dash.nextGate).sort((a, b) => Number(!!b.dash.running?.late) - Number(!!a.dash.running?.late));
   const alerts = followed.alerts.filter((a) => a.level === 'alert');
-  const [actions, today] = await Promise.all([canSee(viewer.role, 'capex-actions') ? myActions(viewer) : Promise.resolve([]), businessToday()]);
+  const today = await businessToday();
+  const tasks = await allTasksOf(viewer, today);
+  const open = tasks.rows.filter(isOpen);
+  const toHandle = sortTasks(open).slice(0, 3);
+  const pending = baseCounts(tasks.rows).approvals;
   return (
     <>
       <PageHeader screen="home" title={`${t('Hello')} ${viewer.name.split(' ')[0]}`} primary={await openGuidedLink(viewer)}
@@ -44,7 +49,7 @@ export default async function HomePage() {
       <KpiGrid>
         <KpiTile label={t('Active profile')} value={t(ROLE_LABEL[viewer.role])} sub={scopes.join(' · ')} size="lg" />
         <KpiTile label={t('Visible CAPEX')} value={capex.length} sub={t(`${capex.length} visible CAPEX`)} size="lg" />
-        {canSee(viewer.role, 'approvals') && <KpiTile label={t('My approvals')} value={approvals.length} sub={t('waiting for my decision')} tone={approvals.length ? 'alert' : 'default'} size="lg" />}
+        <KpiTile label={t('My approvals')} value={pending} sub={t('waiting for my decision')} tone={pending ? 'alert' : 'default'} size="lg" />
         {canSee(viewer.role, 'capex-overview') && <KpiTile label={t('Alerts')} value={alerts.length} sub={`${followed.alerts.length - alerts.length} ${t('to watch')}`} tone={alerts.length ? 'alert' : 'default'} size="lg" />}
       </KpiGrid>
       {followed.alerts.length > 0 && (
@@ -87,21 +92,28 @@ export default async function HomePage() {
           </Table>
         </SectionCard>
       )}
-      {actions.length > 0 && (
-        <SectionCard title={t('My actions')} hint={`${actions.filter((a) => isLate(a, today)).length} ${t('late')}`} scroll>
+      <SectionCard
+        title={t('To handle')}
+        hint={`${open.filter((r) => isLate(r, today)).length} ${t('late')} · ${t('First tasks and approvals of the whole suite')}`}
+        actions={<ButtonLink href={screenHref('tasks')} size="sm" variant="ghost" iconRight={ArrowRight}>{t('My tasks')}</ButtonLink>}
+      >
+        {toHandle.length ? (
           <Table>
             <tbody>
-              {actions.map((a) => (
-                <tr key={a.id}>
-                  <Td nowrap><Link href={screenHref('capex-actions', { code: a.capex.code })}>{`${a.capex.code} · ${refOf('A', a.number)}`}</Link></Td>
-                  <Td>{dataText(a.title, lang)}</Td>
-                  <Td nowrap>{fmtDate(a.dueOn, lang) || '—'}{isLate(a, today) && <> <Tag tone="accent" size="xs">{t('Late')}</Tag></>}</Td>
+              {toHandle.map((r) => (
+                <tr key={`${r.outil}:${r.tache_id}`}>
+                  <Td nowrap>{r.objet_ref ?? r.type_libelle}</Td>
+                  <Td>{r.sensible && r.outil !== 'arche' ? r.type_libelle : r.titre}</Td>
+                  <Td nowrap>{r.echeance ? fmtDate(r.echeance, lang) : '—'}{isLate(r, today) && <> <Tag tone="accent" size="xs">{t('Late')}</Tag></>}</Td>
                 </tr>
               ))}
             </tbody>
           </Table>
-        </SectionCard>
-      )}
+        ) : (
+          <EmptyState>{t('Nothing to handle')}</EmptyState>
+        )}
+        {tasks.simulated && <Callout variant="compact">{t('Tasks of the other tools simulated (demonstration data set)')}</Callout>}
+      </SectionCard>
       <SectionCard title={t('My CAPEX')}>
         {capex.length ? (
           capex.map((c) => (

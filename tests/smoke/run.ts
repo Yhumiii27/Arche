@@ -122,7 +122,12 @@ async function main(): Promise<void> {
   const plan = await get('/capex/CPX-APM-2026-01/actions', 'project_lead');
   check(plan.status === 200 && plan.body.includes('Plan d’actions') && plan.body.includes('Commander l’étude de sol') && plan.body.includes('En retard'), 'action plan of a CAPEX: open and late actions');
   check((await get('/capex/CPX-APM-2026-01/risks', 'project_lead')).body.includes('Nouvelle action'), '"New action" in the header of a CAPEX page');
-  check((await get('/', 'project_lead')).body.includes('Mes actions'), 'my actions on the home page');
+  // Common block of the suite (Norma 2.4): « To handle » on Home; the former « My actions » are My tasks' view « This tool ».
+  const homeLead = await get('/', 'project_lead');
+  check(homeLead.body.includes('À traiter') && homeLead.body.includes('Mes tâches') && homeLead.body.includes('Mes approbations'), 'common block and « To handle » on the home page');
+  const ownTasks = await get('/my/tasks?portee=outil', 'project_lead');
+  check(ownTasks.status === 200 && ownTasks.body.includes('Commander l’étude de sol'), 'my actions in My tasks, view « This tool »');
+  for (const p of ['/my/tasks?vue=kanban', '/my/tasks?vue=calendrier', '/my/approvals', '/my/capex']) check((await get(p, 'expert')).status === 200, `${p} for an expert`);
   const wbs = await get('/capex/CPX-SAI-2026-01/schedule', 'dir_ig');
   check(wbs.status === 200 && wbs.body.includes('Gantt du CAPEX') && wbs.body.includes('Terrassements') && wbs.body.includes('Projet Keystone'), 'WBS & Gantt of a CAPEX with an group engineering summary bar');
   check((await get('/portfolio', 'dir_ig')).body.includes('Planning des CAPEX'), 'group portfolio: one summary bar per CAPEX');
