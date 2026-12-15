@@ -182,7 +182,7 @@ function SubsidiarySwitcher({ options, current }: { options: { code: string; nam
   const [, startTransition] = useTransition();
   const cur = options.find((o) => o.code === current) ?? options[0];
   return (
-    <div className={styles.capexPick}>
+    <div className={styles.capexPick} title={`${cur.code} · ${cur.name}`}>
       <div className={styles.capexBtn}>
         <Buildings size={14} className={picker.accentIcon} />
         <span className={styles.capexWho}>
@@ -251,7 +251,7 @@ function CapexSwitcher({ options, current }: { options: CapexOption[]; current: 
   };
   return (
     <div ref={ref} className={styles.capexPick}>
-      <button type="button" className={styles.capexBtn} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}>
+      <button type="button" className={styles.capexBtn} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open} title={cur ? `${cur.code} · ${cur.title}` : t('Choose a CAPEX')}>
         <FolderOpen size={14} className={picker.accentIcon} />
         <span className={styles.capexWho}>
           <span className={styles.capexCode}>{cur ? cur.code : t('Choose a CAPEX')}</span>
