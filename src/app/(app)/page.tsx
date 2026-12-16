@@ -48,7 +48,7 @@ export default async function HomePage() {
       />
       <KpiGrid>
         <KpiTile label={t('Active profile')} value={t(ROLE_LABEL[viewer.role])} sub={scopes.join(' · ')} size="lg" />
-        <KpiTile label={t('Visible CAPEX')} value={capex.length} sub={t(`${capex.length} visible CAPEX`)} size="lg" />
+        <KpiTile label={t('Visible CAPEX')} value={capex.length} sub={t(`${capex.length} visible CAPEX`)} size="lg" lead />
         <KpiTile label={t('My approvals')} value={pending} sub={t('waiting for my decision')} tone={pending ? 'alert' : 'default'} size="lg" />
         {canSee(viewer.role, 'capex-overview') && <KpiTile label={t('Alerts')} value={alerts.length} sub={`${followed.alerts.length - alerts.length} ${t('to watch')}`} tone={alerts.length ? 'alert' : 'default'} size="lg" />}
       </KpiGrid>

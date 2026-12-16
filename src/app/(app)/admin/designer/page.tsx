@@ -1,7 +1,7 @@
 // Dossiers and circuits designer (AR-052, DECISIONS.md §5): one template per living dossier and per gate; the published
 // version (or the built-in one) applies to the dossier versions and gate sessions started afterwards. The administrator and
 // the group industrial director start a draft, change it row by row, preview it and publish it; the versions are kept.
-import Link from 'next/link';
+import { FilterChips } from '@norma/charte/ds/FilterBar';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/app/EmptyState';
 import { KeyValueList } from '@/components/app/KeyValueList';
@@ -73,13 +73,7 @@ export default async function DesignerPage({ searchParams }: PageProps<'/admin/d
   return (
     <>
       <PageHeader screen="admin-designer" crumbs={['Administration']} actions={!draft ? <StartDesignButton kind={kind} target={target} /> : [<PublishDesignButton key="p" kind={kind} target={target} />, <DiscardDesignButton key="d" kind={kind} target={target} />]} />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {TARGETS.map((x) => (
-          <Link key={`${x.kind}:${x.target}`} href={`/admin/designer?t=${x.kind}:${x.target}`}>
-            <Tag tone={x === chosen ? 'accent' : 'outline'} size="sm">{label(x)}</Tag>
-          </Link>
-        ))}
-      </div>
+      <FilterChips label={t('Designer')} value={`${chosen.kind}:${chosen.target}`} options={TARGETS.map((x) => ({ value: `${x.kind}:${x.target}`, label: label(x), href: `/admin/designer?t=${x.kind}:${x.target}` }))} />
       <SectionCard title={label(chosen)} subtitle={kind === 'circuit' ? t(GATE_LABEL[target as GateCode]) : undefined}>
         <KeyValueList
           items={[

@@ -1,6 +1,7 @@
 // Investment ideas (AR-051, DECISIONS.md §5): the backlog of the subsidiaries the viewer covers — the subsidiary chosen in the
 // sidebar first — before the formal request. Anyone of the business proposes; the sponsor, the zone director or the group
 // industrial director qualifies, retains or sets aside; a retained idea becomes a CAPEX draft through "Open a CAPEX".
+import { FilterChips } from '@norma/charte/ds/FilterBar';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/app/EmptyState';
@@ -42,10 +43,11 @@ export default async function IdeasPage({ searchParams }: PageProps<'/ideas'>) {
         <KpiTile label={t('Retained')} value={count('retained')} sub={t('to turn into a CAPEX')} />
         <KpiTile label={t('Became a CAPEX')} value={count('converted')} sub={`${count('rejected')} ${t('set aside')}`} />
       </KpiGrid>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Link href="/ideas"><Tag tone={!status ? 'accent' : 'outline'} size="sm">{t('Open ideas')}</Tag></Link>
-        {IDEA_STATUSES.map((s) => <Link key={s} href={`/ideas?status=${s}`}><Tag tone={status === s ? 'accent' : 'outline'} size="sm">{`${t(IDEA_STATUS_LABEL[s])} (${count(s)})`}</Tag></Link>)}
-      </div>
+      <FilterChips
+        label={t('Status')}
+        value={status ?? 'open'}
+        options={[{ value: 'open', label: t('Open ideas'), href: '/ideas' }, ...IDEA_STATUSES.map((s) => ({ value: s as string, label: t(IDEA_STATUS_LABEL[s]), count: count(s), href: `/ideas?status=${s}` }))]}
+      />
       <SectionCard title={t('Ideas')} hint={t('Proposed before the formal request; a retained idea becomes a CAPEX draft through “Open a CAPEX”')} scroll>
         {rows.length ? (
           <Table>
