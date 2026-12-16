@@ -1,27 +1,6 @@
 /* Arche's own pieces of the sidebar (Norma 2.0: brand, ⌘K, entries, sections and the account block come from
-   norma/charte/coque.css): the CAPEX and subsidiary switchers of their sections, the entries waiting for a CAPEX, the
+   norma/charte/coque.css): the subsidiary selector of its section, the CAPEX switcher of the CAPEX page header, the
    "View as" / account menu above the account block. */
-
-/* A theme of a section: not collapsible (the section is). */
-.groupBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.groupHead {
-  cursor: default;
-}
-
-.groupHead:hover {
-  color: var(--color-neutral-500);
-}
-
-/* A CAPEX screen while no CAPEX is chosen. */
-.disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 
 /* Menu of the account block (demo "View as", Entra account), opening above it. */
 .menu {
@@ -105,10 +84,17 @@
   flex-direction: column;
 }
 
-/* CAPEX switcher (Keystone's project switcher) and subsidiary selector, inside their section. */
+/* CAPEX switcher (Keystone's project switcher, in the page header of the CAPEX pages) and subsidiary selector (head of the
+   « Subsidiary » section, in its accordion and flyout). */
 .capexPick {
   position: relative;
   margin: 2px 0 4px 4px;
+}
+
+.headerPick {
+  margin: 0;
+  min-width: 200px;
+  max-width: 320px;
 }
 
 .capexBtn {
@@ -168,32 +154,5 @@
   .persona,
   .capexBtn {
     min-height: var(--touch-target);
-  }
-}
-
-/* Rail of icons (Norma 3.3, norma/charte/COQUE.md § 2 ter, > 1024 px): the subsidiary and CAPEX switchers shrink to their
-   icon, centred like the entries; their code and title stay read by assistive technologies and given as a tooltip. */
-@media (min-width: 1025px) {
-  :global(.coque-side.is-narrow) .capexPick {
-    margin: 2px 0 4px;
-  }
-
-  :global(.coque-side.is-narrow) .capexBtn {
-    justify-content: center;
-    padding: 7px 0;
-  }
-
-  :global(.coque-side.is-narrow) .capexBtn > svg:last-child {
-    display: none;
-  }
-
-  :global(.coque-side.is-narrow) .capexWho {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    flex: none;
   }
 }

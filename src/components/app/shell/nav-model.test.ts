@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { baseNavProblems } from '@norma/charte/ds/base-nav';
-import { buildNav, capexCodeOf, swapCapexInPath } from './nav-model';
+import { railProblem, railRows } from '@norma/charte/ds/coque-rules';
+import { ROLE_KEYS } from '@/config/roles';
+import { buildNav, capexCodeOf, capexTabs, railShape, swapCapexInPath } from './nav-model';
 
 const ids = (s: { groups: { entries: { id: string }[] }[] }) => s.groups.flatMap((g) => g.entries.map((e) => e.id));
 
@@ -47,6 +49,23 @@ describe('sidebar model', () => {
     const nav = buildNav('expert', '/');
     expect(nav.base.map((e) => e.id)).toEqual(['home', 'tasks', 'approvals', 'mycapex']);
     expect(baseNavProblems(nav.base)).toEqual([]);
+  });
+
+  it('one-level bar (Norma 3.4): every profile fits the 1366 × 768 rail, the administrator on 10 rows', () => {
+    for (const role of ROLE_KEYS) expect(railProblem(railShape(role)), role).toBeNull();
+    expect(railRows(railShape('admin'))).toBe(10);
+    expect(buildNav('admin', '/').sections.map((s) => s.label)).toEqual(['Group', 'Subsidiary', 'CAPEX', 'Administration']);
+  });
+
+  it('the CAPEX icon opens the current CAPEX, else My CAPEX; its pages are object tabs by theme', () => {
+    expect(buildNav('project_lead', '/capex/CPX-APM-2026-01/risks').capexHref).toBe('/capex/CPX-APM-2026-01');
+    expect(buildNav('project_lead', '/map').capexHref).toBe('/my/capex');
+    const tabs = capexTabs('project_lead', 'CPX-APM-2026-01');
+    expect(tabs.map((g) => [g.label, g.pages.length])).toEqual([
+      ['DIG-PRODI cycle', 4], ['Budget and decisions', 3], ['Delivery', 5], ['Risks and safety', 2], ['Start-up and traceability', 3],
+    ]);
+    expect(tabs[0].pages[0].href).toBe('/capex/CPX-APM-2026-01');
+    expect(tabs[1].pages[0]).toEqual({ href: '/capex/CPX-APM-2026-01/budget', label: 'Budget & business plan' });
   });
 
   it('reads and swaps the CAPEX code of a path', () => {
