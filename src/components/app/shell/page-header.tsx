@@ -5,9 +5,13 @@
 import { Eye } from '@phosphor-icons/react/dist/ssr';
 import type { ReactNode } from 'react';
 import { PageHeader as CoqueHeader } from '@norma/charte/ds/PageHeader';
+import { ObjectTabs } from '@norma/charte/ds/RailNav';
 import { SCREEN_BY_ID, canSee, type ScreenId } from '@/config/screens';
 import { getI18n, getTheme, getViewer } from '@/server/session';
 import { ArchePrefs } from './prefs';
+import { capexOptions } from './capex-options';
+import { CapexSwitcher } from './capex-switcher';
+import { capexTabs } from './nav-model';
 import { newActionAnyCapexButton, newActionHeaderButton } from '@/features/actions/header-button';
 
 export interface PageHeaderProps {
@@ -33,16 +37,25 @@ export async function PageHeader({ screen, title, crumbs = [], crumbData, primar
   const [{ t, lang }, viewer, theme] = await Promise.all([getI18n(), getViewer(), getTheme()]);
   const def = SCREEN_BY_ID[screen];
   const outside = !canSee(viewer.role, screen);
+  // A CAPEX page (Norma 3.4, COQUE.md § 2 quater): the CAPEX switcher right of the title, the CAPEX's pages as tabs under
+  // the header (groups, then pages), before the page's own toolbar.
+  const inCapex = def.section === 'capex' && !!crumbData;
+  const capexList = inCapex ? await capexOptions() : [];
   const newAction = outside ? null : def.section === 'capex' && crumbData ? await newActionHeaderButton(screen, crumbData) : def.section !== 'admin' ? await newActionAnyCapexButton() : null;
   return (
     <CoqueHeader
       crumbs={[...crumbs.map((c) => t(c)), ...(crumbData ? [crumbData] : [])]}
       title={title ?? t(def.title)}
       titleAside={
-        outside ? (
-          <span className="tag tag-outline">
-            <Eye size={12} aria-hidden /> {t('Read-only')}
-          </span>
+        inCapex || outside ? (
+          <>
+            {inCapex && <CapexSwitcher options={capexList} current={crumbData!} />}
+            {outside && (
+              <span className="tag tag-outline">
+                <Eye size={12} aria-hidden /> {t('Read-only')}
+              </span>
+            )}
+          </>
         ) : undefined
       }
       primary={primary}
@@ -54,7 +67,16 @@ export async function PageHeader({ screen, title, crumbs = [], crumbData, primar
       }
       prefs={<ArchePrefs lang={lang} theme={theme} />}
       outside={outside ? t('Outside my workspace · Read-only') : undefined}
-      toolbar={toolbar}
+      toolbar={
+        inCapex ? (
+          <>
+            <ObjectTabs label={t('CAPEX pages')} groups={capexTabs(viewer.role, crumbData!, t)} />
+            {toolbar}
+          </>
+        ) : (
+          toolbar
+        )
+      }
     />
   );
 }

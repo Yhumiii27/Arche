@@ -111,9 +111,10 @@ added read-only to a session (never modified); requests to them go in `docs/DEMA
   `ARCHE_ACCESS_FROM_CLAVIS=on` the roles Clavis grants are read in `clavis.pub_acces` (shared server, granted by Matrix) at
   sign-in and on every request (`src/server/integrations/clavis/access.ts`, `grantedRolesFromClavisAccess`), never in the
   token; a group role applies at once, a scoped one through an Arche assignment (`effectiveAssignments`); a failed read refuses.
-- **Norma adopted (1.0.0 on 24 Nov 2026, copy now 3.3.1)**: `norma.config.json` (`arche`), copy `norma/` checked by `npm run norma:check` (CI),
+- **Norma adopted (1.0.0 on 24 Nov 2026, copy now 3.4.1)**: `norma.config.json` (`arche`), copy `norma/` checked by `npm run norma:check` (CI),
   Next.js 16.4.6; the Nocturne sheet is `norma/charte/nocturne.css` (alias `@norma/*`, dark and light themes), then
   `touch.css` and `coque.css`. Colours come from the variables only.
+- **One-level bar (Norma 3.4.1, `norma/charte/COQUE.md` § 2 quater; owner, 16 Dec 2026)**: fixed bar, common block then one icon per section (`RailSections` / `RailSection`: Group, Subsidiary — subsidiary selector in `before` —, CAPEX — one entry opening the current CAPEX —, Administration), the person alone in the footer, `railProblem` tested per profile (`nav-model.test.ts`, 10 rows for the admin); a CAPEX page shows its 17 pages as `ObjectTabs` (`capexTabs`) and the CAPEX switcher (`capex-switcher.tsx`) right of its title, both added by `PageHeader`.
 - **Glass sidebar (Norma 3.3, `norma/charte/COQUE.md` § 2 ter; owner, 15 Dec 2026)**: > 1024 px the sidebar is a floating glass panel, a
   rail of icons by default, expanded over the page when the mouse stops on it, folded when it leaves; a direct click on an icon
   opens the page; the person's choice (pin button) is in the suite's cookie `atrium-nav`, read by `src/app/(app)/layout.tsx`

@@ -1,9 +1,13 @@
-// Sidebar model (pure): the common block of the suite (Norma 2.4, norma/charte/COQUE.md § 2 bis: Home, My tasks, My approvals,
+// Sidebar model (pure). One-level bar of Norma 3.4 (COQUE.md § 2 quater): after the common block one icon per section —
+// Group, Subsidiary, CAPEX (a single entry opening the current CAPEX: its 17 pages are the `ObjectTabs` of the CAPEX pages,
+// `capexTabs`), Administration — and the person alone in the footer (`railShape`).
+//: the common block of the suite (Norma 2.4, norma/charte/COQUE.md § 2 bis: Home, My tasks, My approvals,
 // then My CAPEX and Portfolio — the latter for the steering profiles only), then the entries a profile sees, by section and
 // theme, with the active one. The CAPEX section is always
 // there: its entries point at the CAPEX open in the URL, else the last one used (`current`); without one they wait for a
 // CAPEX to be chosen. Screens not built yet are listed too — they open the "coming soon" page.
 import { baseNav, type BaseNavItem } from '@norma/charte/ds/base-nav';
+import type { ObjectTabGroup, RailShape } from '@norma/charte/ds/coque-rules';
 import type { RoleKey } from '@/config/roles';
 import { SCREENS, SECTION_LABEL, canSee, matchScreen, screenHref, type ScreenId, type Section } from '@/config/screens';
 
@@ -56,7 +60,7 @@ export function buildNav(
   pathname: string,
   current: string | null = null,
   counts: { tasks?: number; approvals?: number } = {},
-): { base: BaseNavItem[]; sections: NavSection[]; capex: string | null } {
+): { base: BaseNavItem[]; sections: NavSection[]; capex: string | null; capexHref: string } {
   const active = matchScreen(pathname)?.id ?? null;
   const code = capexCodeOf(pathname) ?? current;
   const entry = (id: ScreenId, label: string, section: Section): NavEntry => ({
@@ -77,5 +81,29 @@ export function buildNav(
     }
     sections.push({ key, label: SECTION_LABEL[key], active: screens.some((s) => s.id === active), groups });
   }
-  return { base, sections, capex: code };
+  // The CAPEX icon of the bar opens the current CAPEX's overview; without one, the viewer's CAPEX.
+  return { base, sections, capex: code, capexHref: code ? screenHref('capex-overview', { code }) : screenHref('my-capex') };
+}
+
+/** Rows of the profile's rail (charter's `railProblem`): the common block, one icon per section, no selector in the rail. */
+export function railShape(role: RoleKey): RailShape {
+  const nav = buildNav(role, '/');
+  return { base: nav.base.length, sections: nav.sections.length, selectors: 0 };
+}
+
+/** The pages of one CAPEX as the charter's `ObjectTabs`: its themes (groups), then their pages; `t` translates the labels. */
+export function capexTabs(role: RoleKey, code: string, t: (en: string) => string = (s) => s): ObjectTabGroup[] {
+  const groups: ObjectTabGroup[] = [];
+  const labels: string[] = [];
+  for (const s of SCREENS.filter((x) => x.section === 'capex' && canSee(role, x.id))) {
+    const label = s.group ?? '';
+    let i = labels.indexOf(label);
+    if (i < 0) {
+      labels.push(label);
+      groups.push({ label: t(label), pages: [] });
+      i = groups.length - 1;
+    }
+    groups[i].pages.push({ href: screenHref(s.id, { code }), label: t(s.title) });
+  }
+  return groups;
 }

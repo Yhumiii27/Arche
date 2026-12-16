@@ -9,8 +9,9 @@ export type ScreenId =
   | 'capex-pack' | 'capex-permits' | 'capex-safety' | 'capex-risks' | 'capex-governance' | 'capex-rampup' | 'capex-benefits' | 'capex-journal'
   | 'admin-org' | 'admin-users' | 'admin-model' | 'admin-delegation' | 'admin-designer' | 'admin-connectors' | 'admin-api';
 
-/** Sidebar sections (owner, 24 Oct 2026): group portfolio, subsidiary portfolio (subsidiary selector), steering of the
- * selected CAPEX (CAPEX switcher), administration. `fixed`: the common block of the suite (Norma 2.4, COQUE.md § 2 bis: Home,
+/** Sidebar sections (owner, 24 Oct 2026; one-level bar of Norma 3.4, 16 Dec 2026): Group, Subsidiary (subsidiary selector
+ * at the head of its flyout), CAPEX (one icon opening the current CAPEX; its pages are the tabs of the CAPEX pages, the CAPEX
+ * switcher in their page header), Administration. `fixed`: the common block of the suite (Norma 2.4, COQUE.md § 2 bis: Home,
  * My tasks, My approvals, then Arche's two entries My CAPEX and Portfolio), rendered by the charter's `BaseNav`. */
 export type Section = 'fixed' | 'group' | 'subsidiary' | 'capex' | 'admin';
 
@@ -80,9 +81,9 @@ export const SCREEN_BY_ID = Object.fromEntries(SCREENS.map((s) => [s.id, s])) as
 
 /** Section titles (EN source strings). */
 export const SECTION_LABEL: Record<Exclude<Section, 'fixed'>, string> = {
-  group: 'Group portfolio',
-  subsidiary: 'Subsidiary portfolio',
-  capex: 'Steering',
+  group: 'Group',
+  subsidiary: 'Subsidiary',
+  capex: 'CAPEX',
   admin: 'Administration',
 };
 
