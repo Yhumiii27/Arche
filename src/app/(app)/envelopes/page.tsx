@@ -2,6 +2,7 @@
 // multi-year plan) — group, zone, subsidiary; every CAPEX or one typology — with their movements (carry-overs, reallocations)
 // and their consumption by the phased disbursements of the CAPEX open or on hold (AR-045). The viewer sees the envelopes of
 // their scope and, among the CAPEX that consume them, those they see; the group CFO votes, changes and moves them.
+import { FilterChips } from '@norma/charte/ds/FilterBar';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/app/EmptyState';
@@ -50,9 +51,7 @@ export default async function EnvelopesPage({ searchParams }: PageProps<'/envelo
   return (
     <>
       <PageHeader screen="envelopes" crumbs={['Group portfolio']} primary={cfo ? <NewEnvelopeForm scopes={scopes} year={year} /> : undefined} />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {years.map((y) => <Link key={y} href={`/envelopes?year=${y}`}><Tag tone={y === year ? 'accent' : 'outline'} size="sm">{y}</Tag></Link>)}
-      </div>
+      <FilterChips label={t('Fiscal year')} value={String(year)} options={years.map((y) => ({ value: String(y), label: String(y), href: `/envelopes?year=${y}` }))} />
       <KpiGrid>
         <KpiTile label={`${t('Envelopes')} ${year}`} value={fmtKeur(total, lang)} sub={`${ofYear.length} ${t('envelope(s)')}`} />
         <KpiTile label={t('Consumed')} value={fmtKeur(consumed, lang)} sub={total > 0 ? `${fmtNum((consumed / total) * 100, lang)} %` : '—'} tone={consumed > total && total > 0 ? 'alert' : 'default'} />

@@ -11,21 +11,23 @@
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-neutral-400);
-  padding: 6px 0;
-  border-bottom: 1px solid var(--color-neutral-800);
+  color: var(--color-neutral-300);
+  background: var(--color-secondary); /* Norma 3.5: column headers on the secondary tone */
+  padding: 6px 0 6px 8px;
+  border-bottom: 1px solid var(--color-secondary-line);
 }
 .thRight { text-align: right; padding-right: 10px; }
 .months {
   display: grid;
   grid-template-columns: repeat(var(--months), 1fr);
-  border-bottom: 1px solid var(--color-neutral-800);
+  background: var(--color-secondary);
+  border-bottom: 1px solid var(--color-secondary-line);
 }
 .month {
   font-size: 10.5px;
-  color: var(--color-neutral-400);
+  color: var(--color-neutral-300);
   padding: 6px 0 6px 4px;
-  border-left: 1px solid var(--color-neutral-900);
+  border-left: 1px solid var(--color-secondary-line);
   white-space: nowrap;
   overflow: hidden;
 }
@@ -36,12 +38,12 @@
   justify-content: center;
   min-height: 40px;
   line-height: 1.25;
-  padding: 4px 8px 4px 0;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--color-neutral-900);
   min-width: 0;
 }
-.indent1 { padding-left: 14px; }
-.indent2 { padding-left: 28px; }
+.indent1 { padding-left: 22px; }
+.indent2 { padding-left: 36px; }
 .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
 .nameStrong { font-weight: 600; }
 .link { color: inherit; text-decoration: none; }
